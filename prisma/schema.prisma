@@ -174,6 +174,7 @@ model Project {
   gmailThreadLinks   GmailThreadTaskLink[]
   gmailMessages      GmailMessage[]             @relation("GmailMessageProject")
 
+  @@unique([id, workspaceId])
   @@map("projects")
 }
 
@@ -203,9 +204,10 @@ model WorkspaceAutomation {
   workspace        Workspace                 @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   projectMembers   ProjectAutomationMember[]
   emailIntegration EmailIntegration?
-  createdTasks     Task[]
-  activities       ProjectActivity[]
+  createdTasks     Task[]                    @relation("TaskCreatorAutomation")
+  activities       ProjectActivity[]         @relation("ActivityAutomationActor")
 
+  @@unique([id, workspaceId])
   @@unique([workspaceId, kind])
   @@index([workspaceId])
   @@map("workspace_automations")
@@ -214,12 +216,16 @@ model WorkspaceAutomation {
 model ProjectAutomationMember {
   projectId    Int
   automationId String   @db.Uuid
+  workspaceId  String   @db.Uuid
   joinedAt     DateTime @default(now())
 
-  project    Project             @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  automation WorkspaceAutomation @relation(fields: [automationId], references: [id], onDelete: Cascade)
+  project      Project             @relation(fields: [projectId, workspaceId], references: [id, workspaceId], onDelete: Cascade)
+  automation   WorkspaceAutomation @relation(fields: [automationId, workspaceId], references: [id, workspaceId], onDelete: Cascade)
+  createdTasks Task[]              @relation("TaskAutomationProjectMembership")
+  activities   ProjectActivity[]   @relation("ActivityAutomationProjectMembership")
 
   @@id([projectId, automationId])
+  @@index([projectId, workspaceId])
   @@index([automationId])
   @@map("project_automation_members")
 }
@@ -236,17 +242,20 @@ model Task {
   createdAt   DateTime     @default(now())
   updatedAt   DateTime     @default(now()) @updatedAt
 
-  projectId              Int
-  createdById            String                @db.Uuid
-  createdByAutomationId  String?               @db.Uuid
-  project                Project               @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  createdBy              User                  @relation("TaskCreator", fields: [createdById], references: [id], onDelete: Restrict)
-  createdByAutomation    WorkspaceAutomation?  @relation(fields: [createdByAutomationId], references: [id], onDelete: SetNull)
-  activities             ProjectActivity[]
-  gmailMessages          GmailMessage[]        @relation("GmailMessageTask")
-  suggestedGmailMessages GmailMessage[]        @relation("GmailMessageSuggestedTask")
-  gmailThreadLinks       GmailThreadTaskLink[]
+  projectId                     Int
+  createdById                   String                   @db.Uuid
+  createdByAutomationId         String?                  @db.Uuid
+  createdByAutomationProjectId  Int?
+  project                       Project                  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  createdBy                     User                     @relation("TaskCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  createdByAutomation           WorkspaceAutomation?     @relation("TaskCreatorAutomation", fields: [createdByAutomationId], references: [id], onDelete: Restrict)
+  createdByAutomationMembership ProjectAutomationMember? @relation("TaskAutomationProjectMembership", fields: [createdByAutomationProjectId, createdByAutomationId], references: [projectId, automationId], onDelete: NoAction)
+  activities                    ProjectActivity[]
+  gmailMessages                 GmailMessage[]           @relation("GmailMessageTask")
+  suggestedGmailMessages        GmailMessage[]           @relation("GmailMessageSuggestedTask")
+  gmailThreadLinks              GmailThreadTaskLink[]
 
+  @@unique([id, projectId])
   @@map("tasks")
 }
 
@@ -272,26 +281,28 @@ model WorkspaceInvite {
 }
 
 model ProjectActivity {
-  id                Int                 @id @default(autoincrement())
-  projectId         Int
-  taskId            Int?
-  actorId           String              @db.Uuid
-  actorName         String
-  type              ProjectActivityType
-  taskName          String?
-  content           String?
-  details           Json?
-  automationActorId String?             @db.Uuid
-  approvedById      String?             @db.Uuid
-  isDeleted         Boolean             @default(false)
-  createdAt         DateTime            @default(now())
-  updatedAt         DateTime            @default(now()) @updatedAt
+  id                       Int                 @id @default(autoincrement())
+  projectId                Int
+  taskId                   Int?
+  actorId                  String              @db.Uuid
+  actorName                String
+  type                     ProjectActivityType
+  taskName                 String?
+  content                  String?
+  details                  Json?
+  automationActorId        String?             @db.Uuid
+  automationActorProjectId Int?
+  approvedById             String?             @db.Uuid
+  isDeleted                Boolean             @default(false)
+  createdAt                DateTime            @default(now())
+  updatedAt                DateTime            @default(now()) @updatedAt
 
-  project         Project              @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  task            Task?                @relation(fields: [taskId], references: [id], onDelete: SetNull)
-  actor           User                 @relation(fields: [actorId], references: [id], onDelete: Restrict)
-  automationActor WorkspaceAutomation? @relation(fields: [automationActorId], references: [id], onDelete: SetNull)
-  approvedBy      User?                @relation("ProjectActivityApprover", fields: [approvedById], references: [id], onDelete: SetNull)
+  project                   Project                  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  task                      Task?                    @relation(fields: [taskId], references: [id], onDelete: SetNull)
+  actor                     User                     @relation(fields: [actorId], references: [id], onDelete: Restrict)
+  automationActor           WorkspaceAutomation?     @relation("ActivityAutomationActor", fields: [automationActorId], references: [id], onDelete: Restrict)
+  automationActorMembership ProjectAutomationMember? @relation("ActivityAutomationProjectMembership", fields: [automationActorProjectId, automationActorId], references: [projectId, automationId], onDelete: NoAction)
+  approvedBy                User?                    @relation("ProjectActivityApprover", fields: [approvedById], references: [id], onDelete: SetNull)
 
   @@index([projectId, createdAt])
   @@index([taskId])
@@ -334,12 +345,14 @@ model EmailIntegration {
   updatedAt             DateTime               @default(now()) @updatedAt
 
   workspace   Workspace             @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
-  automation  WorkspaceAutomation   @relation(fields: [automationId], references: [id], onDelete: Cascade)
+  automation  WorkspaceAutomation   @relation(fields: [automationId, workspaceId], references: [id, workspaceId], onDelete: Cascade)
   connectedBy User                  @relation("EmailIntegrationOwner", fields: [connectedByUserId], references: [id], onDelete: Restrict)
   rules       GmailMonitorRule[]
   messages    GmailMessage[]
   threadLinks GmailThreadTaskLink[]
 
+  @@unique([automationId, workspaceId])
+  @@unique([id, workspaceId])
   @@index([status, lastSyncSucceededAt])
   @@index([connectedByUserId])
   @@map("email_integrations")
@@ -349,6 +362,7 @@ model GmailMonitorRule {
   id              Int      @id @default(autoincrement())
   integrationId   Int
   projectId       Int
+  workspaceId     String   @db.Uuid
   categoryName    String
   keywords        String[] @default([])
   senderAddresses String[] @default([])
@@ -359,51 +373,60 @@ model GmailMonitorRule {
   createdAt       DateTime @default(now())
   updatedAt       DateTime @default(now()) @updatedAt
 
-  integration EmailIntegration @relation(fields: [integrationId], references: [id], onDelete: Cascade)
-  project     Project          @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  integration EmailIntegration @relation(fields: [integrationId, workspaceId], references: [id, workspaceId], onDelete: Cascade)
+  project     Project          @relation(fields: [projectId, workspaceId], references: [id, workspaceId], onDelete: Cascade)
   messages    GmailMessage[]
 
   @@unique([integrationId, projectId, categoryName])
-  @@index([projectId])
+  @@unique([id, integrationId])
+  @@index([projectId, workspaceId])
   @@map("gmail_monitor_rules")
 }
 
 model GmailMessage {
-  id              Int                @id @default(autoincrement())
-  integrationId   Int
-  gmailMessageId  String
-  gmailThreadId   String
-  internalDate    DateTime?          @db.Timestamptz(3)
-  fromEmail       String?
-  subject         String?
-  labelIds        String[]           @default([])
-  status          GmailMessageStatus @default(discovered)
-  matchedRuleId   Int?
-  projectId       Int?
-  suggestedTaskId Int?
-  taskId          Int?
-  reviewedById    String?            @db.Uuid
-  reviewerNote    String?
-  attemptCount    Int                @default(0)
-  nextAttemptAt   DateTime?          @db.Timestamptz(3)
-  lastErrorCode   String?
-  discoveredAt    DateTime           @default(now())
-  reviewedAt      DateTime?          @db.Timestamptz(3)
-  processedAt     DateTime?          @db.Timestamptz(3)
-  createdAt       DateTime           @default(now())
-  updatedAt       DateTime           @default(now()) @updatedAt
+  id                       Int                @id @default(autoincrement())
+  integrationId            Int
+  workspaceId              String             @db.Uuid
+  gmailMessageId           String
+  gmailThreadId            String
+  internalDate             DateTime?          @db.Timestamptz(3)
+  fromEmail                String?
+  subject                  String?
+  labelIds                 String[]           @default([])
+  status                   GmailMessageStatus @default(discovered)
+  matchedRuleId            Int?
+  matchedRuleIntegrationId Int?
+  projectId                Int?
+  projectWorkspaceId       String?            @db.Uuid
+  suggestedTaskId          Int?
+  suggestedTaskProjectId   Int?
+  taskId                   Int?
+  taskProjectId            Int?
+  reviewedById             String?            @db.Uuid
+  reviewerNote             String?
+  attemptCount             Int                @default(0)
+  nextAttemptAt            DateTime?          @db.Timestamptz(3)
+  lastErrorCode            String?
+  discoveredAt             DateTime           @default(now())
+  reviewedAt               DateTime?          @db.Timestamptz(3)
+  processedAt              DateTime?          @db.Timestamptz(3)
+  createdAt                DateTime           @default(now())
+  updatedAt                DateTime           @default(now()) @updatedAt
 
-  integration   EmailIntegration  @relation(fields: [integrationId], references: [id], onDelete: Cascade)
-  matchedRule   GmailMonitorRule? @relation(fields: [matchedRuleId], references: [id], onDelete: SetNull)
-  project       Project?          @relation("GmailMessageProject", fields: [projectId], references: [id], onDelete: SetNull)
-  suggestedTask Task?             @relation("GmailMessageSuggestedTask", fields: [suggestedTaskId], references: [id], onDelete: SetNull)
-  task          Task?             @relation("GmailMessageTask", fields: [taskId], references: [id], onDelete: SetNull)
+  integration   EmailIntegration  @relation(fields: [integrationId, workspaceId], references: [id, workspaceId], onDelete: Cascade)
+  matchedRule   GmailMonitorRule? @relation(fields: [matchedRuleId, matchedRuleIntegrationId], references: [id, integrationId], onDelete: SetNull)
+  project       Project?          @relation("GmailMessageProject", fields: [projectId, projectWorkspaceId], references: [id, workspaceId], onDelete: SetNull)
+  suggestedTask Task?             @relation("GmailMessageSuggestedTask", fields: [suggestedTaskId, suggestedTaskProjectId], references: [id, projectId], onDelete: SetNull)
+  task          Task?             @relation("GmailMessageTask", fields: [taskId, taskProjectId], references: [id, projectId], onDelete: SetNull)
   reviewedBy    User?             @relation("GmailMessageReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
 
   @@unique([integrationId, gmailMessageId])
+  @@unique([id, integrationId])
   @@index([integrationId, status, discoveredAt])
-  @@index([matchedRuleId])
-  @@index([projectId, status])
+  @@index([matchedRuleId, matchedRuleIntegrationId])
+  @@index([projectId, projectWorkspaceId, status])
+  @@index([suggestedTaskId, suggestedTaskProjectId])
+  @@index([taskId, taskProjectId])
   @@index([reviewedById])
   @@map("gmail_messages")
 }
@@ -411,15 +434,16 @@ model GmailMessage {
 model GmailThreadTaskLink {
   id             Int      @id @default(autoincrement())
   integrationId  Int
+  workspaceId    String   @db.Uuid
   gmailThreadId  String
   projectId      Int
   taskId         Int
   linkedByUserId String   @db.Uuid
   createdAt      DateTime @default(now())
 
-  integration EmailIntegration @relation(fields: [integrationId], references: [id], onDelete: Cascade)
-  project     Project          @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  task        Task             @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  integration EmailIntegration @relation(fields: [integrationId, workspaceId], references: [id, workspaceId], onDelete: Cascade)
+  project     Project          @relation(fields: [projectId, workspaceId], references: [id, workspaceId], onDelete: Cascade)
+  task        Task             @relation(fields: [taskId, projectId], references: [id, projectId], onDelete: Cascade)
   linkedBy    User             @relation(fields: [linkedByUserId], references: [id], onDelete: Restrict)
 
   @@unique([integrationId, gmailThreadId])

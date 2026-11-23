@@ -496,6 +496,55 @@ describe("Guest workspace session", () => {
     expect(visibleAutomation?.projects).toEqual([
       { id: projectId, name: "Projeto Gmail" },
     ]);
+
+    const ownerUpdateAutomationResponse = await nextApiPut(
+      apiRequest(
+        `session/workspace/${workspaceId}/automations/${automation.id}/projects`,
+        ownerCookie,
+        {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ projectIds: [projectId] }),
+        },
+      ),
+    );
+    expect(ownerUpdateAutomationResponse.status).toBe(200);
+    expect(await ownerUpdateAutomationResponse.json()).toMatchObject({
+      automationId: automation.id,
+      projectIds: [projectId],
+    });
+    expect(
+      await prisma.projectAutomationMember.findMany({
+        where: { automationId: automation.id, workspaceId },
+        select: { projectId: true },
+      }),
+    ).toEqual([{ projectId }]);
+
+    const memberUpdateAutomationResponse = await nextApiPut(
+      apiRequest(
+        `session/workspace/${workspaceId}/automations/${automation.id}/projects`,
+        memberCookie,
+        {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ projectIds: [] }),
+        },
+      ),
+    );
+    expect(memberUpdateAutomationResponse.status).toBe(403);
+
+    const invalidProjectAutomationResponse = await nextApiPut(
+      apiRequest(
+        `session/workspace/${workspaceId}/automations/${automation.id}/projects`,
+        ownerCookie,
+        {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ projectIds: [privateProjectId, projectId, projectId] }),
+        },
+      ),
+    );
+    expect(invalidProjectAutomationResponse.status).toBe(400);
   });
 
   test("should reject cross-workspace automation and Gmail references", async () => {

@@ -4,10 +4,29 @@ import { getCookie } from "hono/cookie";
 import { createProjectActivity } from "@/server/task/taskActivity";
 import { ACCOUNT_SESSION_COOKIE_NAME } from "@/constants/session";
 import { getWorkspaceMemberColorIndices } from "@/utils/workspaceMemberColors";
-import { getAccountSessionByToken, parseProjectIds } from "./session.helpers";
+import { getAccountSessionByToken } from "./session.helpers";
 import type { TypeSessionEnv } from "@/types/session";
 
 const routes = new Hono<TypeSessionEnv>();
+
+function parseUniqueProjectIds(value: unknown): number[] | null {
+  if (!Array.isArray(value)) return null;
+
+  const projectIds = value.map((item) => {
+    if (typeof item === "number" && Number.isInteger(item) && item > 0) {
+      return item;
+    }
+    if (typeof item === "string" && /^\d+$/.test(item.trim())) {
+      const parsed = Number(item);
+      return Number.isInteger(parsed) && parsed > 0 ? parsed : null;
+    }
+    return null;
+  });
+
+  if (projectIds.some((projectId) => projectId === null)) return null;
+  const normalized = projectIds as number[];
+  return normalized.length === new Set(normalized).size ? normalized : null;
+}
 
 routes.get("/workspace/:workspaceId/members", async (context) => {
   const providedToken = getCookie(context, ACCOUNT_SESSION_COOKIE_NAME);
@@ -239,8 +258,8 @@ routes.put(
     if (!Array.isArray(body.projectIds)) {
       return context.json({ error: "projectIds must be an array" }, 400);
     }
-    const projectIds = parseProjectIds(body.projectIds);
-    if (projectIds.length !== new Set(body.projectIds).size) {
+    const projectIds = parseUniqueProjectIds(body.projectIds);
+    if (projectIds === null) {
       return context.json({ error: "Invalid project ids" }, 400);
     }
 
@@ -370,6 +389,111 @@ routes.put(
     });
 
     return context.json({ userId: targetUserId, projectIds });
+  },
+);
+
+routes.put(
+  "/workspace/:workspaceId/automations/:automationId/projects",
+  async (context) => {
+    const providedToken = getCookie(context, ACCOUNT_SESSION_COOKIE_NAME);
+    if (!providedToken) {
+      return context.json({ error: "Account session required" }, 401);
+    }
+
+    const workspaceId = context.req.param("workspaceId");
+    const automationId = context.req.param("automationId");
+    const uuidPattern =
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+    if (!uuidPattern.test(workspaceId) || !uuidPattern.test(automationId)) {
+      return context.json({ error: "Invalid workspace or automation id" }, 400);
+    }
+
+    const body = await context.req.json().catch(() => ({}));
+    if (!Array.isArray(body.projectIds)) {
+      return context.json({ error: "projectIds must be an array" }, 400);
+    }
+    const projectIds = parseUniqueProjectIds(body.projectIds);
+    if (projectIds === null) {
+      return context.json({ error: "Invalid project ids" }, 400);
+    }
+
+    const accountSession = await getAccountSessionByToken(providedToken);
+    if (!accountSession || accountSession.user.kind !== "account") {
+      return context.json({ error: "Account session expired" }, 401);
+    }
+
+    const ownerMembership = await prisma.workspaceMember.findUnique({
+      where: {
+        workspaceId_userId: {
+          workspaceId,
+          userId: accountSession.userId,
+        },
+      },
+    });
+    if (!ownerMembership || ownerMembership.role !== "owner") {
+      return context.json({ error: "Workspace owner required" }, 403);
+    }
+
+    const automation = await prisma.workspaceAutomation.findUnique({
+      where: {
+        id_workspaceId: { id: automationId, workspaceId },
+      },
+      select: { id: true },
+    });
+    if (!automation) {
+      return context.json({ error: "Workspace automation not found" }, 404);
+    }
+
+    const validProjects = projectIds.length
+      ? await prisma.project.findMany({
+          where: { id: { in: projectIds }, workspaceId },
+          select: { id: true },
+        })
+      : [];
+    if (validProjects.length !== projectIds.length) {
+      return context.json(
+        { error: "One or more project ids are invalid" },
+        400,
+      );
+    }
+
+    await prisma.$transaction(async (transaction) => {
+      const existingAssignments = await transaction.projectAutomationMember.findMany({
+        where: { automationId, workspaceId },
+        select: { projectId: true },
+      });
+      const existingProjectIds = new Set(
+        existingAssignments.map(({ projectId }) => projectId),
+      );
+      const requestedProjectIds = new Set(projectIds);
+
+      await transaction.projectAutomationMember.deleteMany({
+        where: {
+          automationId,
+          workspaceId,
+          projectId: {
+            in: existingAssignments
+              .map(({ projectId }) => projectId)
+              .filter((projectId) => !requestedProjectIds.has(projectId)),
+          },
+        },
+      });
+
+      const newProjectIds = projectIds.filter(
+        (projectId) => !existingProjectIds.has(projectId),
+      );
+      if (newProjectIds.length) {
+        await transaction.projectAutomationMember.createMany({
+          data: newProjectIds.map((projectId) => ({
+            projectId,
+            automationId,
+            workspaceId,
+          })),
+        });
+      }
+    });
+
+    return context.json({ automationId, projectIds });
   },
 );
 

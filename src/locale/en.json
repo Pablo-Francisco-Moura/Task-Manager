@@ -62,6 +62,8 @@
     "noMatches": "No members match this search.",
     "noProjects": "No project access",
     "allProjects": "Access to all workspace projects",
+    "automation": "Automation",
+    "created": "Created {{date}}",
     "chatColor": "Chat color: {{color}}",
     "ownerChatColor": "owner's primary color",
     "editChatColor": "Change chat color",

@@ -117,7 +117,7 @@ export function MembersScreen() {
 
   const normalizedSearch = search.trim().toLowerCase();
   const filteredMembers = (data?.members ?? []).filter((member) =>
-    `${member.displayName} ${member.username ?? ""} ${member.projects
+    `${member.displayName} ${member.kind === "user" ? member.username ?? "" : ""} ${member.projects
       .map((project) => project.name)
       .join(" ")}`
       .toLowerCase()
@@ -212,7 +212,11 @@ export function MembersScreen() {
         <Stack spacing={1.5}>
           {filteredMembers.map((member) => (
             <MemberCard
-              key={member.userId}
+              key={
+                member.kind === "user"
+                  ? `user:${member.userId}`
+                  : `automation:${member.automationId}`
+              }
               member={member}
               canManage={canManage}
               onEditColor={(selectedMember) => {

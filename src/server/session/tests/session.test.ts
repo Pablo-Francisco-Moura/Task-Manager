@@ -417,7 +417,19 @@ describe("Guest workspace session", () => {
         kind: "gmail_assistant",
         displayName: "Assistente Gmail",
         projectMembers: {
-          create: [{ projectId }, { projectId: privateProjectId }],
+          create: [
+            { project: { connect: { id_workspaceId: { id: projectId, workspaceId } } } },
+            {
+              project: {
+                connect: {
+                  id_workspaceId: {
+                    id: privateProjectId,
+                    workspaceId,
+                  },
+                },
+              },
+            },
+          ],
         },
       },
     });
@@ -484,6 +496,332 @@ describe("Guest workspace session", () => {
     expect(visibleAutomation?.projects).toEqual([
       { id: projectId, name: "Projeto Gmail" },
     ]);
+  });
+
+  test("should reject cross-workspace automation and Gmail references", async () => {
+    const createWorkspace = async (name: string) => {
+      const owner = await prisma.user.create({
+        data: { displayName: name, kind: "account" },
+      });
+      const workspace = await prisma.workspace.create({
+        data: {
+          name,
+          kind: "shared",
+          members: { create: { userId: owner.id, role: "owner" } },
+        },
+      });
+      return { owner, workspace };
+    };
+    const first = await createWorkspace("Workspace A");
+    const second = await createWorkspace("Workspace B");
+    const third = await createWorkspace("Workspace C");
+    const fourth = await createWorkspace("Workspace D");
+    const firstWorkspaceId = first.workspace.id;
+    const secondWorkspaceId = second.workspace.id;
+    const thirdWorkspaceId = third.workspace.id;
+    const fourthWorkspaceId = fourth.workspace.id;
+    const firstProject = await prisma.project.create({
+      data: {
+        name: "Projeto A",
+        workspaceId: firstWorkspaceId,
+        createdById: first.owner.id,
+      },
+    });
+    const secondProject = await prisma.project.create({
+      data: {
+        name: "Projeto B",
+        workspaceId: secondWorkspaceId,
+        createdById: second.owner.id,
+      },
+    });
+    const firstAutomation = await prisma.workspaceAutomation.create({
+      data: {
+        workspaceId: firstWorkspaceId,
+        kind: "gmail_assistant",
+        displayName: "Assistente A",
+      },
+    });
+    const secondAutomation = await prisma.workspaceAutomation.create({
+      data: {
+        workspaceId: secondWorkspaceId,
+        kind: "gmail_assistant",
+        displayName: "Assistente B",
+      },
+    });
+    const thirdAutomation = await prisma.workspaceAutomation.create({
+      data: {
+        workspaceId: thirdWorkspaceId,
+        kind: "gmail_assistant",
+        displayName: "Assistente C",
+      },
+    });
+
+    const firstIntegration = await prisma.emailIntegration.create({
+      data: {
+        workspaceId: firstWorkspaceId,
+        automationId: firstAutomation.id,
+        connectedByUserId: first.owner.id,
+        emailAddress: "a@example.com",
+      },
+    });
+    const secondIntegration = await prisma.emailIntegration.create({
+      data: {
+        workspaceId: secondWorkspaceId,
+        automationId: secondAutomation.id,
+        connectedByUserId: second.owner.id,
+        emailAddress: "b@example.com",
+      },
+    });
+    const firstRule = await prisma.gmailMonitorRule.create({
+      data: {
+        integrationId: firstIntegration.id,
+        projectId: firstProject.id,
+        workspaceId: firstWorkspaceId,
+        categoryName: "Financeiro",
+      },
+    });
+    const secondRule = await prisma.gmailMonitorRule.create({
+      data: {
+        integrationId: secondIntegration.id,
+        projectId: secondProject.id,
+        workspaceId: secondWorkspaceId,
+        categoryName: "Financeiro",
+      },
+    });
+    const firstTask = await prisma.task.create({
+      data: {
+        name: "Tarefa A",
+        projectId: firstProject.id,
+        createdById: first.owner.id,
+      },
+    });
+    const secondTask = await prisma.task.create({
+      data: {
+        name: "Tarefa B",
+        projectId: secondProject.id,
+        createdById: second.owner.id,
+      },
+    });
+    await prisma.projectAutomationMember.create({
+      data: {
+        projectId: firstProject.id,
+        automationId: firstAutomation.id,
+        workspaceId: firstWorkspaceId,
+      },
+    });
+
+    await expect(
+      prisma.projectAutomationMember.create({
+        data: {
+          projectId: secondProject.id,
+          automationId: firstAutomation.id,
+          workspaceId: firstWorkspaceId,
+        },
+      }),
+    ).rejects.toThrow();
+    await expect(
+      prisma.emailIntegration.create({
+        data: {
+          workspaceId: fourthWorkspaceId,
+          automationId: thirdAutomation.id,
+          connectedByUserId: fourth.owner.id,
+          emailAddress: "wrong-workspace@example.com",
+        },
+      }),
+    ).rejects.toThrow();
+    await expect(
+      prisma.gmailMonitorRule.create({
+        data: {
+          integrationId: firstIntegration.id,
+          projectId: secondProject.id,
+          workspaceId: firstWorkspaceId,
+          categoryName: "Projeto indevido",
+        },
+      }),
+    ).rejects.toThrow();
+    await expect(
+      prisma.gmailMessage.create({
+        data: {
+          integrationId: firstIntegration.id,
+          workspaceId: firstWorkspaceId,
+          gmailMessageId: "cross-project",
+          gmailThreadId: "thread-cross-project",
+          projectId: secondProject.id,
+          projectWorkspaceId: secondWorkspaceId,
+        },
+      }),
+    ).rejects.toThrow();
+    await expect(
+      prisma.gmailMessage.create({
+        data: {
+          integrationId: firstIntegration.id,
+          workspaceId: firstWorkspaceId,
+          gmailMessageId: "cross-project-missing-scope",
+          gmailThreadId: "thread-cross-project-missing-scope",
+          projectId: secondProject.id,
+        },
+      }),
+    ).rejects.toThrow();
+    await expect(
+      prisma.gmailMessage.create({
+        data: {
+          integrationId: firstIntegration.id,
+          workspaceId: firstWorkspaceId,
+          gmailMessageId: "cross-rule",
+          gmailThreadId: "thread-cross-rule",
+          matchedRuleId: secondRule.id,
+          matchedRuleIntegrationId: secondIntegration.id,
+        },
+      }),
+    ).rejects.toThrow();
+    await expect(
+      prisma.gmailMessage.create({
+        data: {
+          integrationId: firstIntegration.id,
+          workspaceId: firstWorkspaceId,
+          gmailMessageId: "cross-rule-missing-scope",
+          gmailThreadId: "thread-cross-rule-missing-scope",
+          matchedRuleId: secondRule.id,
+        },
+      }),
+    ).rejects.toThrow();
+    await expect(
+      prisma.gmailMessage.create({
+        data: {
+          integrationId: firstIntegration.id,
+          workspaceId: firstWorkspaceId,
+          gmailMessageId: "cross-task",
+          gmailThreadId: "thread-cross-task",
+          projectId: firstProject.id,
+          projectWorkspaceId: firstWorkspaceId,
+          taskId: secondTask.id,
+          taskProjectId: firstProject.id,
+        },
+      }),
+    ).rejects.toThrow();
+    await expect(
+      prisma.gmailMessage.create({
+        data: {
+          integrationId: firstIntegration.id,
+          workspaceId: firstWorkspaceId,
+          gmailMessageId: "cross-task-missing-scope",
+          gmailThreadId: "thread-cross-task-missing-scope",
+          projectId: firstProject.id,
+          projectWorkspaceId: firstWorkspaceId,
+          taskId: secondTask.id,
+        },
+      }),
+    ).rejects.toThrow();
+    await expect(
+      prisma.gmailMessage.create({
+        data: {
+          integrationId: firstIntegration.id,
+          workspaceId: firstWorkspaceId,
+          gmailMessageId: "cross-suggestion-missing-scope",
+          gmailThreadId: "thread-cross-suggestion-missing-scope",
+          projectId: firstProject.id,
+          projectWorkspaceId: firstWorkspaceId,
+          suggestedTaskId: secondTask.id,
+        },
+      }),
+    ).rejects.toThrow();
+    await expect(
+      prisma.gmailThreadTaskLink.create({
+        data: {
+          integrationId: firstIntegration.id,
+          workspaceId: firstWorkspaceId,
+          gmailThreadId: "cross-thread-task",
+          projectId: secondProject.id,
+          taskId: secondTask.id,
+          linkedByUserId: first.owner.id,
+        },
+      }),
+    ).rejects.toThrow();
+    await expect(
+      prisma.task.create({
+        data: {
+          name: "Tarefa com autor de outro projeto",
+          projectId: secondProject.id,
+          createdById: first.owner.id,
+          createdByAutomationId: firstAutomation.id,
+          createdByAutomationProjectId: secondProject.id,
+        },
+      }),
+    ).rejects.toThrow();
+    await expect(
+      prisma.task.create({
+        data: {
+          name: "Tarefa com autor sem escopo",
+          projectId: secondProject.id,
+          createdById: first.owner.id,
+          createdByAutomationId: firstAutomation.id,
+        },
+      }),
+    ).rejects.toThrow();
+    await expect(
+      prisma.projectActivity.create({
+        data: {
+          projectId: secondProject.id,
+          actorId: first.owner.id,
+          actorName: "Ana",
+          automationActorId: firstAutomation.id,
+          automationActorProjectId: secondProject.id,
+          type: "task_created",
+        },
+      }),
+    ).rejects.toThrow();
+    await expect(
+      prisma.projectActivity.create({
+        data: {
+          projectId: secondProject.id,
+          actorId: first.owner.id,
+          actorName: "Ana",
+          automationActorId: firstAutomation.id,
+          type: "task_created",
+        },
+      }),
+    ).rejects.toThrow();
+
+    expect(firstRule.integrationId).toBe(firstIntegration.id);
+    expect(firstTask.projectId).toBe(firstProject.id);
+
+    const deletableProject = await prisma.project.create({
+      data: {
+        name: "Projeto para exclusão",
+        workspaceId: firstWorkspaceId,
+        createdById: first.owner.id,
+      },
+    });
+    await prisma.projectAutomationMember.create({
+      data: {
+        projectId: deletableProject.id,
+        automationId: firstAutomation.id,
+        workspaceId: firstWorkspaceId,
+      },
+    });
+    const automationTask = await prisma.task.create({
+      data: {
+        name: "Tarefa criada pela automação",
+        projectId: deletableProject.id,
+        createdById: first.owner.id,
+        createdByAutomationId: firstAutomation.id,
+        createdByAutomationProjectId: deletableProject.id,
+      },
+    });
+    await prisma.projectActivity.create({
+      data: {
+        projectId: deletableProject.id,
+        taskId: automationTask.id,
+        actorId: first.owner.id,
+        actorName: "Ana",
+        automationActorId: firstAutomation.id,
+        automationActorProjectId: deletableProject.id,
+        type: "task_created",
+      },
+    });
+    await expect(
+      prisma.project.delete({ where: { id: deletableProject.id } }),
+    ).resolves.toMatchObject({ id: deletableProject.id });
   });
 
   test("should switch only to a workspace the account belongs to", async () => {

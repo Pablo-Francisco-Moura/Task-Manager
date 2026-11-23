@@ -55,38 +55,69 @@ enum ProjectActivityType {
   comment_deleted
 }
 
+enum WorkspaceAutomationKind {
+  gmail_assistant
+}
+
+enum GmailIntegrationStatus {
+  pending_setup
+  active
+  paused
+  reauthorization_required
+  reconciliation_required
+  error
+  disconnected
+}
+
+enum GmailMessageStatus {
+  discovered
+  needs_review
+  unmatched
+  bulk_filtered
+  ignored
+  processed
+  retryable_error
+  permanent_error
+}
+
 model User {
-  id                    String            @id @default(uuid()) @db.Uuid
-  displayName           String
-  username              String?           @unique
-  email                 String?           @unique
-  passwordHash          String?
-  kind                  UserKind          @default(guest)
-  createdAt             DateTime          @default(now())
-  updatedAt             DateTime          @default(now()) @updatedAt
-  sessions              Session[]
-  workspaceMembers      WorkspaceMember[]
-  invitedWorkspaceJobs  WorkspaceInvite[] @relation("WorkspaceInviteCreatedBy")
-  receivedWorkspaceInvites WorkspaceInvite[] @relation("WorkspaceInviteTarget")
-  createdProjects       Project[]         @relation("ProjectCreator")
-  createdTasks          Task[]            @relation("TaskCreator")
-  projectMembers        ProjectMember[]
-  projectActivities      ProjectActivity[]
-  projectActivityReadStates ProjectActivityReadState[]
+  id                          String                     @id @default(uuid()) @db.Uuid
+  displayName                 String
+  username                    String?                    @unique
+  email                       String?                    @unique
+  passwordHash                String?
+  kind                        UserKind                   @default(guest)
+  createdAt                   DateTime                   @default(now())
+  updatedAt                   DateTime                   @default(now()) @updatedAt
+  sessions                    Session[]
+  workspaceMembers            WorkspaceMember[]
+  invitedWorkspaceJobs        WorkspaceInvite[]          @relation("WorkspaceInviteCreatedBy")
+  receivedWorkspaceInvites    WorkspaceInvite[]          @relation("WorkspaceInviteTarget")
+  createdProjects             Project[]                  @relation("ProjectCreator")
+  createdTasks                Task[]                     @relation("TaskCreator")
+  projectMembers              ProjectMember[]
+  projectActivities           ProjectActivity[]
+  projectActivityReadStates   ProjectActivityReadState[]
+  authorizedEmailIntegrations EmailIntegration[]         @relation("EmailIntegrationOwner")
+  reviewedGmailMessages       GmailMessage[]             @relation("GmailMessageReviewer")
+  approvedEmailActivities     ProjectActivity[]          @relation("ProjectActivityApprover")
+  linkedGmailThreads          GmailThreadTaskLink[]
 
   @@map("users")
 }
 
 model Workspace {
-  id             String            @id @default(uuid()) @db.Uuid
-  name           String
-  kind           WorkspaceKind     @default(personal)
-  createdAt      DateTime          @default(now())
-  updatedAt      DateTime          @default(now()) @updatedAt
-  members        WorkspaceMember[]
-  projects       Project[]
-  sessions       Session[]
-  workspaceInvites WorkspaceInvite[]
+  id                String                @id @default(uuid()) @db.Uuid
+  name              String
+  kind              WorkspaceKind         @default(personal)
+  createdAt         DateTime              @default(now())
+  updatedAt         DateTime              @default(now()) @updatedAt
+  members           WorkspaceMember[]
+  projects          Project[]
+  sessions          Session[]
+  workspaceInvites  WorkspaceInvite[]
+  automations       WorkspaceAutomation[]
+  emailIntegrations EmailIntegration[]
 
   @@map("workspaces")
 }
@@ -124,37 +155,73 @@ model Session {
 }
 
 model Project {
-  id           Int      @id @default(autoincrement())
-  name         String
-  description  String?
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @default(now()) @updatedAt
+  id          Int      @id @default(autoincrement())
+  name        String
+  description String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @default(now()) @updatedAt
 
-  workspaceId   String         @db.Uuid
-  createdById  String         @db.Uuid
-  workspace    Workspace      @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
-  createdBy    User           @relation("ProjectCreator", fields: [createdById], references: [id], onDelete: Restrict)
-  tasks        Task[]
-  projectMembers ProjectMember[]
-  activities     ProjectActivity[]
+  workspaceId        String                     @db.Uuid
+  createdById        String                     @db.Uuid
+  workspace          Workspace                  @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  createdBy          User                       @relation("ProjectCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  tasks              Task[]
+  projectMembers     ProjectMember[]
+  activities         ProjectActivity[]
   activityReadStates ProjectActivityReadState[]
+  automationMembers  ProjectAutomationMember[]
+  emailMonitorRules  GmailMonitorRule[]
+  gmailThreadLinks   GmailThreadTaskLink[]
+  gmailMessages      GmailMessage[]             @relation("GmailMessageProject")
 
   @@map("projects")
 }
 
 model ProjectMember {
-  projectId Int
-  userId    String @db.Uuid
-  role      WorkspaceRole @default(member)
-  joinedAt  DateTime @default(now())
-  lastSeenAt DateTime @default(now())
+  projectId  Int
+  userId     String        @db.Uuid
+  role       WorkspaceRole @default(member)
+  joinedAt   DateTime      @default(now())
+  lastSeenAt DateTime      @default(now())
 
-  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  user      User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@id([projectId, userId])
   @@index([userId])
   @@map("project_members")
+}
+
+model WorkspaceAutomation {
+  id          String                  @id @default(uuid()) @db.Uuid
+  workspaceId String                  @db.Uuid
+  kind        WorkspaceAutomationKind
+  displayName String
+  createdAt   DateTime                @default(now())
+  updatedAt   DateTime                @default(now()) @updatedAt
+
+  workspace        Workspace                 @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  projectMembers   ProjectAutomationMember[]
+  emailIntegration EmailIntegration?
+  createdTasks     Task[]
+  activities       ProjectActivity[]
+
+  @@unique([workspaceId, kind])
+  @@index([workspaceId])
+  @@map("workspace_automations")
+}
+
+model ProjectAutomationMember {
+  projectId    Int
+  automationId String   @db.Uuid
+  joinedAt     DateTime @default(now())
+
+  project    Project             @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  automation WorkspaceAutomation @relation(fields: [automationId], references: [id], onDelete: Cascade)
+
+  @@id([projectId, automationId])
+  @@index([automationId])
+  @@map("project_automation_members")
 }
 
 model Task {
@@ -169,30 +236,35 @@ model Task {
   createdAt   DateTime     @default(now())
   updatedAt   DateTime     @default(now()) @updatedAt
 
-  projectId   Int
-  createdById String  @db.Uuid
-  project     Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  createdBy   User    @relation("TaskCreator", fields: [createdById], references: [id], onDelete: Restrict)
-  activities  ProjectActivity[]
+  projectId              Int
+  createdById            String                @db.Uuid
+  createdByAutomationId  String?               @db.Uuid
+  project                Project               @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  createdBy              User                  @relation("TaskCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  createdByAutomation    WorkspaceAutomation?  @relation(fields: [createdByAutomationId], references: [id], onDelete: SetNull)
+  activities             ProjectActivity[]
+  gmailMessages          GmailMessage[]        @relation("GmailMessageTask")
+  suggestedGmailMessages GmailMessage[]        @relation("GmailMessageSuggestedTask")
+  gmailThreadLinks       GmailThreadTaskLink[]
 
   @@map("tasks")
 }
 
 model WorkspaceInvite {
-  id            Int                    @id @default(autoincrement())
-  workspaceId   String                 @db.Uuid
-  createdById   String                 @db.Uuid
-  targetUserId  String                 @db.Uuid
-  status        WorkspaceInviteStatus  @default(pending)
-  projectIds    Int[]                  @default([])
-  expiresAt     DateTime
-  readAt        DateTime?
-  createdAt     DateTime               @default(now())
-  updatedAt     DateTime               @default(now()) @updatedAt
+  id           Int                   @id @default(autoincrement())
+  workspaceId  String                @db.Uuid
+  createdById  String                @db.Uuid
+  targetUserId String                @db.Uuid
+  status       WorkspaceInviteStatus @default(pending)
+  projectIds   Int[]                 @default([])
+  expiresAt    DateTime
+  readAt       DateTime?
+  createdAt    DateTime              @default(now())
+  updatedAt    DateTime              @default(now()) @updatedAt
 
-  workspace     Workspace              @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
-  createdBy     User                   @relation("WorkspaceInviteCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
-  targetUser    User                   @relation("WorkspaceInviteTarget", fields: [targetUserId], references: [id], onDelete: Cascade)
+  workspace  Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  createdBy  User      @relation("WorkspaceInviteCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  targetUser User      @relation("WorkspaceInviteTarget", fields: [targetUserId], references: [id], onDelete: Cascade)
 
   @@index([workspaceId, status])
   @@index([targetUserId, status])
@@ -200,33 +272,39 @@ model WorkspaceInvite {
 }
 
 model ProjectActivity {
-  id        Int                 @id @default(autoincrement())
-  projectId Int
-  taskId    Int?
-  actorId   String              @db.Uuid
-  actorName String
-  type      ProjectActivityType
-  taskName  String?
-  content   String?
-  details   Json?
-  isDeleted Boolean             @default(false)
-  createdAt DateTime            @default(now())
-  updatedAt DateTime            @default(now()) @updatedAt
+  id                Int                 @id @default(autoincrement())
+  projectId         Int
+  taskId            Int?
+  actorId           String              @db.Uuid
+  actorName         String
+  type              ProjectActivityType
+  taskName          String?
+  content           String?
+  details           Json?
+  automationActorId String?             @db.Uuid
+  approvedById      String?             @db.Uuid
+  isDeleted         Boolean             @default(false)
+  createdAt         DateTime            @default(now())
+  updatedAt         DateTime            @default(now()) @updatedAt
 
-  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  task    Task?   @relation(fields: [taskId], references: [id], onDelete: SetNull)
-  actor   User    @relation(fields: [actorId], references: [id], onDelete: Restrict)
+  project         Project              @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  task            Task?                @relation(fields: [taskId], references: [id], onDelete: SetNull)
+  actor           User                 @relation(fields: [actorId], references: [id], onDelete: Restrict)
+  automationActor WorkspaceAutomation? @relation(fields: [automationActorId], references: [id], onDelete: SetNull)
+  approvedBy      User?                @relation("ProjectActivityApprover", fields: [approvedById], references: [id], onDelete: SetNull)
 
   @@index([projectId, createdAt])
   @@index([taskId])
+  @@index([automationActorId])
+  @@index([approvedById])
   @@map("project_activities")
 }
 
 model ProjectActivityReadState {
-  projectId         Int
-  userId            String @db.Uuid
-  lastSeenActivityId Int    @default(0)
-  lastSeenAt        DateTime @default(now())
+  projectId          Int
+  userId             String   @db.Uuid
+  lastSeenActivityId Int      @default(0)
+  lastSeenAt         DateTime @default(now())
 
   project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
   user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -234,4 +312,119 @@ model ProjectActivityReadState {
   @@id([projectId, userId])
   @@index([userId])
   @@map("project_activity_read_states")
+}
+
+model EmailIntegration {
+  id                    Int                    @id @default(autoincrement())
+  workspaceId           String                 @unique @db.Uuid
+  automationId          String                 @unique @db.Uuid
+  connectedByUserId     String                 @db.Uuid
+  emailAddress          String
+  encryptedRefreshToken String?
+  tokenKeyVersion       Int?
+  status                GmailIntegrationStatus @default(pending_setup)
+  includeSpam           Boolean                @default(true)
+  committedHistoryId    String?
+  syncLeaseUntil        DateTime?              @db.Timestamptz(3)
+  lastSyncStartedAt     DateTime?              @db.Timestamptz(3)
+  lastSyncSucceededAt   DateTime?              @db.Timestamptz(3)
+  lastErrorCode         String?
+  disconnectedAt        DateTime?              @db.Timestamptz(3)
+  createdAt             DateTime               @default(now())
+  updatedAt             DateTime               @default(now()) @updatedAt
+
+  workspace   Workspace             @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  automation  WorkspaceAutomation   @relation(fields: [automationId], references: [id], onDelete: Cascade)
+  connectedBy User                  @relation("EmailIntegrationOwner", fields: [connectedByUserId], references: [id], onDelete: Restrict)
+  rules       GmailMonitorRule[]
+  messages    GmailMessage[]
+  threadLinks GmailThreadTaskLink[]
+
+  @@index([status, lastSyncSucceededAt])
+  @@index([connectedByUserId])
+  @@map("email_integrations")
+}
+
+model GmailMonitorRule {
+  id              Int      @id @default(autoincrement())
+  integrationId   Int
+  projectId       Int
+  categoryName    String
+  keywords        String[] @default([])
+  senderAddresses String[] @default([])
+  senderDomains   String[] @default([])
+  enabled         Boolean  @default(false)
+  includeInbox    Boolean  @default(true)
+  includeSpam     Boolean  @default(true)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @default(now()) @updatedAt
+
+  integration EmailIntegration @relation(fields: [integrationId], references: [id], onDelete: Cascade)
+  project     Project          @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  messages    GmailMessage[]
+
+  @@unique([integrationId, projectId, categoryName])
+  @@index([projectId])
+  @@map("gmail_monitor_rules")
+}
+
+model GmailMessage {
+  id              Int                @id @default(autoincrement())
+  integrationId   Int
+  gmailMessageId  String
+  gmailThreadId   String
+  internalDate    DateTime?          @db.Timestamptz(3)
+  fromEmail       String?
+  subject         String?
+  labelIds        String[]           @default([])
+  status          GmailMessageStatus @default(discovered)
+  matchedRuleId   Int?
+  projectId       Int?
+  suggestedTaskId Int?
+  taskId          Int?
+  reviewedById    String?            @db.Uuid
+  reviewerNote    String?
+  attemptCount    Int                @default(0)
+  nextAttemptAt   DateTime?          @db.Timestamptz(3)
+  lastErrorCode   String?
+  discoveredAt    DateTime           @default(now())
+  reviewedAt      DateTime?          @db.Timestamptz(3)
+  processedAt     DateTime?          @db.Timestamptz(3)
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @default(now()) @updatedAt
+
+  integration   EmailIntegration  @relation(fields: [integrationId], references: [id], onDelete: Cascade)
+  matchedRule   GmailMonitorRule? @relation(fields: [matchedRuleId], references: [id], onDelete: SetNull)
+  project       Project?          @relation("GmailMessageProject", fields: [projectId], references: [id], onDelete: SetNull)
+  suggestedTask Task?             @relation("GmailMessageSuggestedTask", fields: [suggestedTaskId], references: [id], onDelete: SetNull)
+  task          Task?             @relation("GmailMessageTask", fields: [taskId], references: [id], onDelete: SetNull)
+  reviewedBy    User?             @relation("GmailMessageReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+
+  @@unique([integrationId, gmailMessageId])
+  @@index([integrationId, status, discoveredAt])
+  @@index([matchedRuleId])
+  @@index([projectId, status])
+  @@index([reviewedById])
+  @@map("gmail_messages")
+}
+
+model GmailThreadTaskLink {
+  id             Int      @id @default(autoincrement())
+  integrationId  Int
+  gmailThreadId  String
+  projectId      Int
+  taskId         Int
+  linkedByUserId String   @db.Uuid
+  createdAt      DateTime @default(now())
+
+  integration EmailIntegration @relation(fields: [integrationId], references: [id], onDelete: Cascade)
+  project     Project          @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  task        Task             @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  linkedBy    User             @relation(fields: [linkedByUserId], references: [id], onDelete: Restrict)
+
+  @@unique([integrationId, gmailThreadId])
+  @@index([projectId])
+  @@index([taskId])
+  @@index([linkedByUserId])
+  @@map("gmail_thread_task_links")
 }

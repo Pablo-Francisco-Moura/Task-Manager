@@ -38,7 +38,7 @@ routes.get("/workspace/:workspaceId/members", async (context) => {
     return context.json({ error: "Workspace is not available" }, 404);
   }
 
-  const [memberships, projects] = await Promise.all([
+  const [memberships, projects, automations] = await Promise.all([
     prisma.workspaceMember.findMany({
       where: { workspaceId },
       include: {
@@ -56,6 +56,19 @@ routes.get("/workspace/:workspaceId/members", async (context) => {
         projectMembers: { select: { userId: true } },
       },
       orderBy: { name: "asc" },
+    }),
+    prisma.workspaceAutomation.findMany({
+      where: { workspaceId },
+      include: {
+        projectMembers: {
+          where: { project: { workspaceId } },
+          select: {
+            projectId: true,
+            project: { select: { id: true, name: true } },
+          },
+        },
+      },
+      orderBy: { createdAt: "asc" },
     }),
   ]);
 
@@ -88,25 +101,48 @@ routes.get("/workspace/:workspaceId/members", async (context) => {
       colorIndex,
     })),
   );
+  const visibleAutomations =
+    membership.role === "owner"
+      ? automations
+      : automations.filter(({ projectMembers }) =>
+          projectMembers.some(({ projectId }) =>
+            accessibleProjectIds.has(projectId),
+          ),
+        );
 
   return context.json({
     projects: accessibleProjects.map(({ id, name }) => ({ id, name })),
-    members: visibleMemberships.map(({ user, role, joinedAt }) => ({
-      userId: user.id,
-      colorIndex: colorIndices.get(user.id) ?? 0,
-      isCurrentUser: user.id === accountSession.userId,
-      displayName: user.displayName,
-      username: user.username,
-      role,
-      joinedAt,
-      projects: accessibleProjects
-        .filter(
-          ({ projectMembers }) =>
-            role === "owner" ||
-            projectMembers.some(({ userId }) => userId === user.id),
-        )
-        .map(({ id, name }) => ({ id, name })),
-    })),
+    members: [
+      ...visibleMemberships.map(({ user, role, joinedAt }) => ({
+        kind: "user" as const,
+        userId: user.id,
+        colorIndex: colorIndices.get(user.id) ?? 0,
+        isCurrentUser: user.id === accountSession.userId,
+        displayName: user.displayName,
+        username: user.username,
+        role,
+        joinedAt,
+        projects: accessibleProjects
+          .filter(
+            ({ projectMembers }) =>
+              role === "owner" ||
+              projectMembers.some(({ userId }) => userId === user.id),
+          )
+          .map(({ id, name }) => ({ id, name })),
+      })),
+      ...visibleAutomations.map(({ id, displayName, createdAt, projectMembers }) => ({
+        kind: "automation" as const,
+        automationId: id,
+        colorIndex: 0 as const,
+        isCurrentUser: false as const,
+        displayName,
+        role: "automation" as const,
+        createdAt,
+        projects: projectMembers
+          .filter(({ projectId }) => accessibleProjectIds.has(projectId))
+          .map(({ project }) => project),
+      })),
+    ],
   });
 });
 

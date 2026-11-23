@@ -379,6 +379,113 @@ describe("Guest workspace session", () => {
     expect(forbiddenResponse.status).toBe(403);
   });
 
+  test("should include workspace automations only where a member has project access", async () => {
+    const ownerResponse = await POST(
+      apiRequest("session/account", undefined, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          displayName: "Ana",
+          username: "ana",
+          password: "supersecret",
+          workspaceName: "Estudos",
+        }),
+      }),
+    );
+    const ownerCookie = cookieFrom(ownerResponse);
+    const { workspaceId } = await ownerResponse.json();
+    const projectResponse = await POST(
+      apiRequest("project", ownerCookie, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: "Projeto Gmail" }),
+      }),
+    );
+    const projectId = (await projectResponse.json()).id as number;
+    const privateProjectResponse = await POST(
+      apiRequest("project", ownerCookie, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: "Projeto privado" }),
+      }),
+    );
+    const privateProjectId = (await privateProjectResponse.json()).id as number;
+
+    const automation = await prisma.workspaceAutomation.create({
+      data: {
+        workspaceId,
+        kind: "gmail_assistant",
+        displayName: "Assistente Gmail",
+        projectMembers: {
+          create: [{ projectId }, { projectId: privateProjectId }],
+        },
+      },
+    });
+
+    const memberResponse = await POST(
+      apiRequest("session/account", undefined, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          displayName: "Bia",
+          username: "bia",
+          password: "supersecret",
+          workspaceName: "Bia",
+        }),
+      }),
+    );
+    const memberCookie = cookieFrom(memberResponse);
+    const memberAccount = await memberResponse.json();
+    await prisma.workspaceMember.create({
+      data: {
+        workspaceId,
+        userId: memberAccount.user.id,
+        role: "member",
+      },
+    });
+    await prisma.projectMember.create({
+      data: { projectId, userId: memberAccount.user.id, role: "member" },
+    });
+
+    const ownerRosterResponse = await nextApiGet(
+      apiRequest(`session/workspace/${workspaceId}/members`, ownerCookie),
+    );
+    expect(await ownerRosterResponse.json()).toMatchObject({
+      members: expect.arrayContaining([
+        expect.objectContaining({
+          kind: "automation",
+          automationId: automation.id,
+          displayName: "Assistente Gmail",
+          projects: expect.arrayContaining([
+            { id: projectId, name: "Projeto Gmail" },
+            { id: privateProjectId, name: "Projeto privado" },
+          ]),
+        }),
+      ]),
+    });
+
+    const memberRosterResponse = await nextApiGet(
+      apiRequest(`session/workspace/${workspaceId}/members`, memberCookie),
+    );
+    const memberRoster = await memberRosterResponse.json();
+    expect(memberRoster).toMatchObject({
+      members: expect.arrayContaining([
+        expect.objectContaining({
+          kind: "automation",
+          automationId: automation.id,
+          projects: [{ id: projectId, name: "Projeto Gmail" }],
+        }),
+      ]),
+    });
+    const visibleAutomation = memberRoster.members.find(
+      (member: { kind: string; automationId?: string }) =>
+        member.kind === "automation" && member.automationId === automation.id,
+    );
+    expect(visibleAutomation?.projects).toEqual([
+      { id: projectId, name: "Projeto Gmail" },
+    ]);
+  });
+
   test("should switch only to a workspace the account belongs to", async () => {
     const accountResponse = await POST(
       apiRequest("session/account", undefined, {

@@ -75,6 +75,7 @@
     "manageProjects": "Manage project access",
     "manageTitle": "Project access for {{name}}",
     "manageDescription": "Select which projects this member can access.",
+    "manageAutomationDescription": "Select which projects this automation can access.",
     "projectsUpdated": "Project access updated.",
     "updateError": "Could not update project access.",
     "remove": "Remove member",

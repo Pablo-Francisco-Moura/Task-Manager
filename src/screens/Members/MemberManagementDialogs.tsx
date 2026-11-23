@@ -21,13 +21,14 @@ import {
 import { useTranslation } from "react-i18next";
 import type {
   TypeMemberProject,
+  TypeWorkspaceAutomationMember,
   TypeWorkspaceMember,
   TypeWorkspaceMemberColorIndex,
 } from "@/types";
 
 interface IProps {
   projects: TypeMemberProject[];
-  memberToEdit: TypeWorkspaceMember | null;
+  memberToEdit: TypeWorkspaceMember | TypeWorkspaceAutomationMember | null;
   memberToColor: TypeWorkspaceMember | null;
   mutationError: string | null;
   isSavingColor: boolean;
@@ -153,7 +154,11 @@ export function MemberManagementDialogs({
         </DialogTitle>
         <DialogContent dividers>
           <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
-            {t("members.manageDescription")}
+            {t(
+              memberToEdit?.kind === "automation"
+                ? "members.manageAutomationDescription"
+                : "members.manageDescription",
+            )}
           </Typography>
           {mutationError ? (
             <Alert severity="error" sx={{ mb: 1.5 }}>

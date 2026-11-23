@@ -20,6 +20,7 @@ import { WorkspaceInviteDialog } from "@/components/Notifications/WorkspaceInvit
 import { MemberManagementDialogs } from "./MemberManagementDialogs";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type {
+  TypeWorkspaceAutomationMember,
   TypeWorkspaceMember,
   TypeWorkspaceRoster,
   TypeWorkspaceMemberColorIndex,
@@ -33,9 +34,8 @@ export function MembersScreen() {
   const workspaceRole = useProjectStore((state) => state.workspaceRole);
   const showFeedback = useFeedbackStore((state) => state.showFeedback);
   const [search, setSearch] = useState("");
-  const [memberToEdit, setMemberToEdit] = useState<TypeWorkspaceMember | null>(
-    null,
-  );
+  const [memberToEdit, setMemberToEdit] =
+    useState<TypeWorkspaceMember | TypeWorkspaceAutomationMember | null>(null);
   const [selectedProjectIds, setSelectedProjectIds] = useState<number[]>([]);
   const [memberToRemove, setMemberToRemove] =
     useState<TypeWorkspaceMember | null>(null);
@@ -71,10 +71,17 @@ export function MembersScreen() {
   const saveProjectsMutation = useMutation({
     mutationFn: async () => {
       if (!activeWorkspaceId || !memberToEdit) return;
-      await api.put(
-        `/session/workspace/${activeWorkspaceId}/members/${memberToEdit.userId}/projects`,
-        { projectIds: selectedProjectIds },
-      );
+      if (memberToEdit.kind === "automation") {
+        await api.put(
+          `/session/workspace/${activeWorkspaceId}/automations/${memberToEdit.automationId}/projects`,
+          { projectIds: selectedProjectIds },
+        );
+      } else {
+        await api.put(
+          `/session/workspace/${activeWorkspaceId}/members/${memberToEdit.userId}/projects`,
+          { projectIds: selectedProjectIds },
+        );
+      }
     },
     onSuccess: async () => {
       await invalidateMemberData();
@@ -124,7 +131,9 @@ export function MembersScreen() {
       .includes(normalizedSearch),
   );
 
-  const openProjectDialog = (member: TypeWorkspaceMember) => {
+  const openProjectDialog = (
+    member: TypeWorkspaceMember | TypeWorkspaceAutomationMember,
+  ) => {
     setMutationError(null);
     setSelectedProjectIds(member.projects.map((project) => project.id));
     setMemberToEdit(member);

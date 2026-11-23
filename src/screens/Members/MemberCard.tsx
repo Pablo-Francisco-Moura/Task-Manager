@@ -25,7 +25,9 @@ interface IProps {
   canManage: boolean;
   onRemove: (member: TypeWorkspaceMember) => void;
   onEditColor: (member: TypeWorkspaceMember) => void;
-  onManageProjects: (member: TypeWorkspaceMember) => void;
+  onManageProjects: (
+    member: TypeWorkspaceMember | TypeWorkspaceAutomationMember,
+  ) => void;
 }
 
 export function MemberCard({
@@ -161,16 +163,20 @@ export function MemberCard({
             )}
           </Stack>
         </Box>
-        {canManage && member.kind === "user" && member.role === "member" ? (
+        {canManage &&
+        (member.kind === "automation" ||
+          (member.kind === "user" && member.role === "member")) ? (
           <Stack direction="row" spacing={0.5} justifyContent="flex-end">
-            <Tooltip title={t("members.editChatColor")}>
-              <IconButton
-                aria-label={`${t("members.editChatColor")}: ${member.displayName}`}
-                onClick={() => onEditColor(member)}
-              >
-                <PaletteOutlinedIcon />
-              </IconButton>
-            </Tooltip>
+            {member.kind === "user" ? (
+              <Tooltip title={t("members.editChatColor")}>
+                <IconButton
+                  aria-label={`${t("members.editChatColor")}: ${member.displayName}`}
+                  onClick={() => onEditColor(member)}
+                >
+                  <PaletteOutlinedIcon />
+                </IconButton>
+              </Tooltip>
+            ) : null}
             <Tooltip title={t("members.manageProjects")}>
               <IconButton
                 aria-label={`${t("members.manageProjects")}: ${member.displayName}`}
@@ -179,15 +185,17 @@ export function MemberCard({
                 <EditOutlinedIcon />
               </IconButton>
             </Tooltip>
-            <Tooltip title={t("members.remove")}>
-              <IconButton
-                color="error"
-                aria-label={`${t("members.remove")}: ${member.displayName}`}
-                onClick={() => onRemove(member)}
-              >
-                <DeleteOutlineIcon />
-              </IconButton>
-            </Tooltip>
+            {member.kind === "user" ? (
+              <Tooltip title={t("members.remove")}>
+                <IconButton
+                  color="error"
+                  aria-label={`${t("members.remove")}: ${member.displayName}`}
+                  onClick={() => onRemove(member)}
+                >
+                  <DeleteOutlineIcon />
+                </IconButton>
+              </Tooltip>
+            ) : null}
           </Stack>
         ) : null}
       </Stack>

@@ -75,6 +75,7 @@
     "manageProjects": "Gerenciar acesso a projetos",
     "manageTitle": "Acesso a projetos de {{name}}",
     "manageDescription": "Selecione quais projetos este membro pode acessar.",
+    "manageAutomationDescription": "Selecione quais projetos esta automação pode acessar.",
     "projectsUpdated": "Acesso a projetos atualizado.",
     "updateError": "Não foi possível atualizar o acesso a projetos.",
     "remove": "Remover membro",

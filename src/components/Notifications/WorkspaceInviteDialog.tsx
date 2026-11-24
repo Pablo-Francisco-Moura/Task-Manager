@@ -25,10 +25,11 @@ import { useTranslation } from "react-i18next";
 import { useEffect, useState } from "react";
 import { AccountWorkspaceRequestError } from "@/lib/accountWorkspaceApi";
 import type {
-  TypeProjectOption,
-  TypeSentWorkspaceInvite,
-  TypeWorkspaceInviteTarget,
-  TypeCreateWorkspaceInviteResponse,
+  IProjectOption,
+  ISentWorkspaceInvite,
+  IWorkspaceInviteTarget,
+  ICreateWorkspaceInviteResponse,
+  IWorkspaceInvitesResponse,
 } from "@/types";
 import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
@@ -44,11 +45,11 @@ export function WorkspaceInviteDialog({ open, workspaceId, onClose }: IProps) {
   const { t, i18n } = useTranslation();
   const [username, setUsername] = useState("");
   const [targetUser, setTargetUser] =
-    useState<TypeWorkspaceInviteTarget | null>(null);
+    useState<IWorkspaceInviteTarget | null>(null);
   const [step, setStep] = useState(0);
-  const [projects, setProjects] = useState<TypeProjectOption[]>([]);
+  const [projects, setProjects] = useState<IProjectOption[]>([]);
   const [selectedProjectIds, setSelectedProjectIds] = useState<number[]>([]);
-  const [sentInvites, setSentInvites] = useState<TypeSentWorkspaceInvite[]>([]);
+  const [sentInvites, setSentInvites] = useState<ISentWorkspaceInvite[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [isLookingUpUser, setIsLookingUpUser] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -67,8 +68,8 @@ export function WorkspaceInviteDialog({ open, workspaceId, onClose }: IProps) {
       reason instanceof Error ? reason.message : t("notifications.loadError");
 
     void Promise.allSettled([
-      accountWorkspaceRequest<TypeProjectOption[]>("/api/project"),
-      accountWorkspaceRequest<{ invites: TypeSentWorkspaceInvite[] }>(
+      accountWorkspaceRequest<IProjectOption[]>("/api/project"),
+      accountWorkspaceRequest<IWorkspaceInvitesResponse>(
         `/api/session/workspace/${workspaceId}/invites`,
       ),
     ])
@@ -114,9 +115,9 @@ export function WorkspaceInviteDialog({ open, workspaceId, onClose }: IProps) {
 
   const reloadInvites = async () => {
     if (!workspaceId) return;
-    const payload = await accountWorkspaceRequest<{
-      invites: TypeSentWorkspaceInvite[];
-    }>(`/api/session/workspace/${workspaceId}/invites`);
+    const payload = await accountWorkspaceRequest<IWorkspaceInvitesResponse>(
+      `/api/session/workspace/${workspaceId}/invites`,
+    );
     setSentInvites(
       payload.invites.filter((invite) => invite.status === "pending"),
     );
@@ -128,7 +129,7 @@ export function WorkspaceInviteDialog({ open, workspaceId, onClose }: IProps) {
     setError(null);
     setSuccess(null);
     try {
-      const target = await accountWorkspaceRequest<TypeWorkspaceInviteTarget>(
+      const target = await accountWorkspaceRequest<IWorkspaceInviteTarget>(
         `/api/session/workspace/${workspaceId}/invite-target?username=${encodeURIComponent(
           username.trim(),
         )}`,
@@ -157,7 +158,7 @@ export function WorkspaceInviteDialog({ open, workspaceId, onClose }: IProps) {
     setSuccess(null);
     try {
       const response =
-        await accountWorkspaceRequest<TypeCreateWorkspaceInviteResponse>(
+        await accountWorkspaceRequest<ICreateWorkspaceInviteResponse>(
           `/api/session/workspace/${workspaceId}/invite`,
           {
             method: "POST",

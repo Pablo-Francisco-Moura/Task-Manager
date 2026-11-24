@@ -22,7 +22,11 @@ import {
   accountWorkspaceRequest,
   getProjectActivityUnreadCount,
 } from "@/lib/accountWorkspaceApi";
-import type { TypeWorkspaceInviteFeedItem } from "@/types";
+import type {
+  IWorkspaceInviteFeedItem,
+  IWorkspaceInviteFeedResponse,
+  IWorkspaceInviteReadResponse,
+} from "@/types";
 import DoneOutlinedIcon from "@mui/icons-material/DoneOutlined";
 import CheckOutlinedIcon from "@mui/icons-material/CheckOutlined";
 import CloseOutlinedIcon from "@mui/icons-material/CloseOutlined";
@@ -34,7 +38,7 @@ import { QUERY_KEYS } from "@/constants/queryKeys";
 import { useQueries } from "@tanstack/react-query";
 import type {
   TypeProjectActivityNotification,
-  TypeProjectOption,
+  IProjectOption,
 } from "@/types";
 import { getWorkspaceMemberColor } from "@/utils/workspaceMemberColors";
 
@@ -51,16 +55,16 @@ export function WorkspaceInviteBell({
 }: IProps) {
   const { t } = useTranslation();
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
-  const [invites, setInvites] = useState<TypeWorkspaceInviteFeedItem[]>([]);
+  const [invites, setInvites] = useState<IWorkspaceInviteFeedItem[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [workingInviteId, setWorkingInviteId] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [detailsInvite, setDetailsInvite] =
-    useState<TypeWorkspaceInviteFeedItem | null>(null);
+    useState<IWorkspaceInviteFeedItem | null>(null);
   const [detailsType, setDetailsType] = useState<"person" | "workspace">(
     "person",
   );
-  const [activityProjects, setActivityProjects] = useState<TypeProjectOption[]>(
+  const [activityProjects, setActivityProjects] = useState<IProjectOption[]>(
     [],
   );
   const [activityError, setActivityError] = useState<string | null>(null);
@@ -84,9 +88,9 @@ export function WorkspaceInviteBell({
     let isCurrent = true;
     const refreshInvites = async () => {
       try {
-        const payload = await accountWorkspaceRequest<{
-          invites: TypeWorkspaceInviteFeedItem[];
-        }>("/api/session/workspace/invites");
+        const payload = await accountWorkspaceRequest<IWorkspaceInviteFeedResponse>(
+          "/api/session/workspace/invites",
+        );
         if (isCurrent) {
           setInvites(payload.invites);
           setError(null);
@@ -101,7 +105,7 @@ export function WorkspaceInviteBell({
       setIsActivityLoading(true);
       try {
         const [projects, notifications] = await Promise.all([
-          accountWorkspaceRequest<TypeProjectOption[]>("/api/project"),
+          accountWorkspaceRequest<IProjectOption[]>("/api/project"),
           accountWorkspaceRequest<TypeProjectActivityNotification[]>(
             "/api/project/activity/notifications",
           ),
@@ -168,7 +172,7 @@ export function WorkspaceInviteBell({
   );
   const unreadCount = unreadInviteCount + unreadActivityCount;
   const openDetails = (
-    invite: TypeWorkspaceInviteFeedItem,
+    invite: IWorkspaceInviteFeedItem,
     type: "person" | "workspace",
   ) => {
     setDetailsInvite(invite);
@@ -186,7 +190,7 @@ export function WorkspaceInviteBell({
     setError(null);
     try {
       if (action === "read") {
-        const payload = await accountWorkspaceRequest<{ readAt: string }>(
+        const payload = await accountWorkspaceRequest<IWorkspaceInviteReadResponse>(
           `/api/session/workspace/invites/${inviteId}/read`,
           { method: "PATCH" },
         );

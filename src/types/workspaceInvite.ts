@@ -5,15 +5,15 @@ export type TypeWorkspaceInviteStatus =
   | "accepted"
   | "declined";
 
-export interface TypeProjectOption {
+export interface IProjectOption {
   id: number;
   name: string;
 }
 
-export interface TypeSentWorkspaceInvite {
+export interface ISentWorkspaceInvite {
   id: number;
   status: TypeWorkspaceInviteStatus;
-  projects: TypeProjectOption[];
+  projects: IProjectOption[];
   createdAt: string;
   expiresAt: string;
   projectIds: number[];
@@ -23,7 +23,7 @@ export interface TypeSentWorkspaceInvite {
   };
 }
 
-export interface TypeWorkspaceInviteFeedItem {
+export interface IWorkspaceInviteFeedItem {
   id: number;
   status: TypeWorkspaceInviteStatus;
   readAt: string | null;
@@ -43,7 +43,7 @@ export interface TypeWorkspaceInviteFeedItem {
   };
 }
 
-export interface TypeWorkspaceInviteTarget {
+export interface IWorkspaceInviteTarget {
   id: string;
   displayName: string;
   username: string;
@@ -51,8 +51,20 @@ export interface TypeWorkspaceInviteTarget {
   activeInviteProjectIds: number[];
 }
 
-export interface TypeCreateWorkspaceInviteResponse {
+export interface ICreateWorkspaceInviteResponse {
   id: number;
   status: TypeWorkspaceInviteStatus;
   updatedExisting: boolean;
+}
+
+export interface IWorkspaceInvitesResponse {
+  invites: ISentWorkspaceInvite[];
+}
+
+export interface IWorkspaceInviteFeedResponse {
+  invites: IWorkspaceInviteFeedItem[];
+}
+
+export interface IWorkspaceInviteReadResponse {
+  readAt: string;
 }

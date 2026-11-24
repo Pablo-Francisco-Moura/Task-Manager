@@ -4,6 +4,7 @@ import {
   decryptGmailToken,
   encryptGmailToken,
   validateSecretKey,
+  verifyInternalSecret,
 } from "./gmailCrypto";
 import { getCookie } from "hono/cookie";
 import { randomBytes } from "node:crypto";
@@ -13,6 +14,13 @@ import { getAccountSessionByToken } from "@/server/session/session.helpers";
 import { createProjectActivity } from "@/server/task/taskActivity";
 import { Hono, type Context } from "hono";
 import type { TypeSessionEnv } from "@/types/session";
+import type {
+  TypeGmailHistoryResponse,
+  TypeGmailMetadataMessage,
+  TypeGmailProfileResponse,
+  TypeGoogleOAuthProfileResponse,
+  TypeGoogleOAuthTokenResponse,
+} from "@/types";
 
 const routes = new Hono<TypeSessionEnv>();
 
@@ -219,10 +227,7 @@ routes.get("/integrations/gmail/oauth/callback", async (context) => {
     await prisma.gmailOAuthState.delete({ where: { id: providerState.id } });
     return context.redirect(`/?gmail=token_exchange_failed`);
   }
-  const tokens = (await tokenResponse.json()) as {
-    refresh_token?: string;
-    access_token?: string;
-  };
+  const tokens = (await tokenResponse.json()) as TypeGoogleOAuthTokenResponse;
   if (!tokens.refresh_token) {
     return context.redirect(`/?gmail=refresh_token_missing`);
   }
@@ -234,9 +239,8 @@ routes.get("/integrations/gmail/oauth/callback", async (context) => {
   if (!profileResponse.ok) {
     return context.redirect(`/?gmail=profile_failed`);
   }
-  const profile = (await profileResponse.json()) as {
-    email?: string;
-  };
+  const profile =
+    (await profileResponse.json()) as TypeGoogleOAuthProfileResponse;
   const emailAddress = profile.email?.trim().toLowerCase();
   if (!emailAddress) {
     return context.redirect(`/?gmail=profile_failed`);
@@ -585,7 +589,7 @@ async function refreshGmailAccessToken(refreshToken: string): Promise<string> {
     }),
   });
   if (!response.ok) throw new Error("Gmail refresh token rejected");
-  const body = (await response.json()) as { access_token?: string };
+  const body = (await response.json()) as TypeGoogleOAuthTokenResponse;
   if (!body.access_token) throw new Error("Gmail access token missing");
   return body.access_token;
 }
@@ -651,9 +655,7 @@ routes.post("/integrations/gmail/:integrationId/sync", async (context) => {
       { headers },
     );
     if (!profileResponse.ok) throw new Error("Gmail profile unavailable");
-    const profile = (await profileResponse.json()) as {
-      historyId?: string;
-    };
+    const profile = (await profileResponse.json()) as TypeGmailProfileResponse;
     if (!profile.historyId) throw new Error("Gmail history cursor missing");
 
     if (!integration.committedHistoryId) {
@@ -689,12 +691,8 @@ routes.post("/integrations/gmail/:integrationId/sync", async (context) => {
       if (pageToken) historyUrl.searchParams.set("pageToken", pageToken);
       const historyResponse = await fetch(historyUrl, { headers });
       if (!historyResponse.ok) throw new Error("Gmail history unavailable");
-      const history = (await historyResponse.json()) as {
-        history?: Array<{
-          messagesAdded?: Array<{ message?: { id?: string } }>;
-        }>;
-        nextPageToken?: string;
-      };
+      const history =
+        (await historyResponse.json()) as TypeGmailHistoryResponse;
       for (const record of history.history ?? []) {
         for (const added of record.messagesAdded ?? []) {
           if (added.message?.id) historyMessageIds.add(added.message.id);
@@ -716,13 +714,8 @@ routes.post("/integrations/gmail/:integrationId/sync", async (context) => {
         { headers },
       );
       if (!messageResponse.ok) continue;
-      const message = (await messageResponse.json()) as {
-        id?: string;
-        threadId?: string;
-        internalDate?: string;
-        labelIds?: string[];
-        payload?: { headers?: Array<{ name?: string; value?: string }> };
-      };
+      const message =
+        (await messageResponse.json()) as TypeGmailMetadataMessage;
       if (!message.threadId) continue;
       if (
         message.labelIds?.includes("SENT") ||
@@ -819,6 +812,179 @@ routes.post("/integrations/gmail/:integrationId/sync", async (context) => {
     });
     return context.json({ error: "Gmail sync failed" }, 502);
   }
+});
+
+routes.post("/internal/gmail/sync", async (context) => {
+  const cronSecret = context.req.header("x-gmail-cron-secret");
+  const bearer = context.req.header("authorization")?.replace(/^Bearer\s+/i, "");
+  if (!verifyInternalSecret(cronSecret) && !verifyInternalSecret(bearer)) {
+    return context.json({ error: "Unauthorized Gmail sync" }, 401);
+  }
+
+  const now = new Date();
+  const integrations = await prisma.emailIntegration.findMany({
+    where: {
+      status: "active",
+      encryptedRefreshToken: { not: null },
+      OR: [{ syncLeaseUntil: null }, { syncLeaseUntil: { lte: now } }],
+    },
+    take: 10,
+  });
+  let processed = 0;
+  let imported = 0;
+
+  for (const integration of integrations) {
+    const leased = await prisma.emailIntegration.updateMany({
+      where: {
+        id: integration.id,
+        workspaceId: integration.workspaceId,
+        status: "active",
+        OR: [{ syncLeaseUntil: null }, { syncLeaseUntil: { lte: now } }],
+      },
+      data: {
+        syncLeaseUntil: new Date(Date.now() + 5 * 60 * 1000),
+        lastSyncStartedAt: now,
+      },
+    });
+    if (leased.count !== 1) continue;
+
+    try {
+      const refreshToken = decryptGmailToken(integration.encryptedRefreshToken!);
+      const accessToken = await refreshGmailAccessToken(refreshToken);
+      const headers = { Authorization: `Bearer ${accessToken}` };
+      const profileResponse = await fetch(
+        "https://gmail.googleapis.com/gmail/v1/users/me/profile",
+        { headers },
+      );
+      if (!profileResponse.ok) throw new Error("Gmail profile unavailable");
+      const profile =
+        (await profileResponse.json()) as TypeGmailProfileResponse;
+      if (!profile.historyId) throw new Error("Gmail history cursor missing");
+
+      if (!integration.committedHistoryId) {
+        await prisma.emailIntegration.update({
+          where: { id_workspaceId: { id: integration.id, workspaceId: integration.workspaceId } },
+          data: {
+            committedHistoryId: profile.historyId,
+            lastSyncSucceededAt: new Date(),
+            syncLeaseUntil: null,
+            lastErrorCode: null,
+          },
+        });
+        processed++;
+        continue;
+      }
+
+      const historyUrl = new URL(
+        "https://gmail.googleapis.com/gmail/v1/users/me/history",
+      );
+      historyUrl.searchParams.set("startHistoryId", integration.committedHistoryId);
+      historyUrl.searchParams.set("historyTypes", "messageAdded");
+      const historyResponse = await fetch(historyUrl, { headers });
+      if (!historyResponse.ok) throw new Error("Gmail history unavailable");
+      const history =
+        (await historyResponse.json()) as TypeGmailHistoryResponse;
+      const messageIds = new Set<string>();
+      for (const record of history.history ?? []) {
+        for (const added of record.messagesAdded ?? []) {
+          if (added.message?.id) messageIds.add(added.message.id);
+        }
+      }
+
+      const rules = await prisma.gmailMonitorRule.findMany({
+        where: {
+          integrationId: integration.id,
+          workspaceId: integration.workspaceId,
+          enabled: true,
+        },
+      });
+      for (const gmailMessageId of [...messageIds].slice(0, 50)) {
+        const messageResponse = await fetch(
+          `https://gmail.googleapis.com/gmail/v1/users/me/messages/${encodeURIComponent(gmailMessageId)}?format=metadata&metadataHeaders=From&metadataHeaders=Subject`,
+          { headers },
+        );
+        if (!messageResponse.ok) continue;
+        const message =
+          (await messageResponse.json()) as TypeGmailMetadataMessage;
+        if (
+          !message.threadId ||
+          message.labelIds?.includes("SENT") ||
+          (!message.labelIds?.includes("INBOX") &&
+            !message.labelIds?.includes("SPAM"))
+        ) {
+          continue;
+        }
+        const from = parseHeader(message.payload?.headers, "From");
+        const subject = parseHeader(message.payload?.headers, "Subject");
+        const fromEmail = extractFromEmail(from);
+        const fromDomain = fromEmail?.split("@")[1];
+        const matchedRule =
+          rules.find((rule) => {
+            const matchesAddress =
+              !rule.senderAddresses.length ||
+              Boolean(fromEmail && rule.senderAddresses.includes(fromEmail));
+            const matchesDomain =
+              !rule.senderDomains.length ||
+              Boolean(fromDomain && rule.senderDomains.includes(fromDomain));
+            const matchesKeyword =
+              !rule.keywords.length ||
+              rule.keywords.some((keyword) =>
+                subject?.toLowerCase().includes(keyword.toLowerCase()),
+              );
+            return matchesAddress && matchesDomain && matchesKeyword;
+          }) ?? null;
+        await prisma.gmailMessage.upsert({
+          where: {
+            integrationId_gmailMessageId: {
+              integrationId: integration.id,
+              gmailMessageId,
+            },
+          },
+          create: {
+            integrationId: integration.id,
+            workspaceId: integration.workspaceId,
+            gmailMessageId,
+            gmailThreadId: message.threadId,
+            internalDate: message.internalDate
+              ? new Date(Number(message.internalDate))
+              : null,
+            fromEmail,
+            subject,
+            labelIds: message.labelIds ?? [],
+            status: matchedRule ? "needs_review" : "unmatched",
+            matchedRuleId: matchedRule?.id ?? null,
+            matchedRuleIntegrationId: matchedRule ? integration.id : null,
+            projectId: matchedRule?.projectId ?? null,
+            projectWorkspaceId: matchedRule ? integration.workspaceId : null,
+          },
+          update: {},
+        });
+        imported++;
+      }
+      await prisma.emailIntegration.update({
+        where: { id_workspaceId: { id: integration.id, workspaceId: integration.workspaceId } },
+        data: {
+          committedHistoryId: profile.historyId,
+          lastSyncSucceededAt: new Date(),
+          syncLeaseUntil: null,
+          lastErrorCode: null,
+        },
+      });
+      processed++;
+    } catch (error) {
+      await prisma.emailIntegration.update({
+        where: { id_workspaceId: { id: integration.id, workspaceId: integration.workspaceId } },
+        data: {
+          status: "error",
+          syncLeaseUntil: null,
+          lastErrorCode:
+            error instanceof Error ? error.message : "Gmail sync failed",
+        },
+      });
+    }
+  }
+
+  return context.json({ processed, imported, eligible: integrations.length });
 });
 
 routes.get("/integrations/gmail/:integrationId/messages", async (context) => {

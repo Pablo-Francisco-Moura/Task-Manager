@@ -6,8 +6,7 @@ import {
   randomBytes,
   timingSafeEqual,
 } from "node:crypto";
-
-const ALGORITHM = "aes-256-gcm";
+import { GMAIL_ENCRYPTION_ALGORITHM } from "@/constants/gmail";
 
 function decodeKey(name: string): Buffer {
   const value = process.env[name];
@@ -29,7 +28,7 @@ function decodeKey(name: string): Buffer {
 export function encryptGmailToken(token: string): string {
   const key = decodeKey("GMAIL_TOKEN_ENCRYPTION_KEY");
   const iv = randomBytes(12);
-  const cipher = createCipheriv(ALGORITHM, key, iv);
+  const cipher = createCipheriv(GMAIL_ENCRYPTION_ALGORITHM, key, iv);
   const ciphertext = Buffer.concat([
     cipher.update(token, "utf8"),
     cipher.final(),
@@ -53,7 +52,7 @@ export function decryptGmailToken(payload: string): string {
     throw new Error("Invalid encrypted Gmail token");
   }
 
-  const decipher = createDecipheriv(ALGORITHM, key, iv);
+  const decipher = createDecipheriv(GMAIL_ENCRYPTION_ALGORITHM, key, iv);
   decipher.setAuthTag(tag);
   return Buffer.concat([
     decipher.update(ciphertext),
@@ -77,6 +76,20 @@ export function verifyOAuthState(
   return (
     providedBuffer.length === storedBuffer.length &&
     timingSafeEqual(providedBuffer, storedBuffer)
+  );
+}
+
+export function verifyInternalSecret(
+  provided: string | undefined,
+  expectedName = "GMAIL_SYNC_CRON_SECRET",
+): boolean {
+  const expected = process.env[expectedName];
+  if (!provided || !expected) return false;
+  const providedBuffer = Buffer.from(provided);
+  const expectedBuffer = Buffer.from(expected);
+  return (
+    providedBuffer.length === expectedBuffer.length &&
+    timingSafeEqual(providedBuffer, expectedBuffer)
   );
 }
 

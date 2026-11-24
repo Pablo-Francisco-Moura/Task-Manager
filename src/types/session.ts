@@ -13,6 +13,11 @@ export type TypeAccountSessionState = {
   workspaceId?: string;
 };
 
+export type TypeAccountRegistrationResponse = {
+  workspaceId: string;
+  user: { id: string };
+};
+
 export type TypeWorkspaceMembership = {
   id: string;
   name: string;

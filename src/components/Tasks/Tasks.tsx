@@ -15,7 +15,7 @@ import { useEffect, useState } from "react";
 import { toTaskDueAtISOString } from "@/utils/taskDueDate";
 import { useProjects, useTasks } from "@/hooks";
 import { ProjectActivityDrawer } from "./ProjectActivityDrawer";
-import { TaskEditDialog, type TypeTaskEditFormValues } from "./TaskEditDialog";
+import { TaskEditDialog, type ITaskEditFormValues } from "./TaskEditDialog";
 import type {
   TypeLocalTask,
   TypeLocalTaskStatus,
@@ -106,7 +106,7 @@ export function Tasks({
     setEditTask(null);
   };
 
-  const onEditSubmit = async (data: TypeTaskEditFormValues) => {
+  const onEditSubmit = async (data: ITaskEditFormValues) => {
     if (editTask) {
       const dueAt = toTaskDueAtISOString(data.dueDate, data.dueTime);
       await updateMutation.mutateAsync({

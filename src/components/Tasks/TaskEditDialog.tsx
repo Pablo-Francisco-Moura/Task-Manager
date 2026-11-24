@@ -40,7 +40,7 @@ import styles from "./TaskEditDialog.module.css";
 import CloseIcon from "@mui/icons-material/Close";
 import formStyles from "@/components/Form/Form.module.css";
 
-export interface TypeTaskEditFormValues {
+export interface ITaskEditFormValues {
   name: string;
   status: TypeLocalTaskStatus;
   dueDate: string;
@@ -57,7 +57,7 @@ interface IProps {
   hasError: boolean;
   isSubmitting: boolean;
   onClose: () => void;
-  onSubmit: (values: TypeTaskEditFormValues) => Promise<void>;
+  onSubmit: (values: ITaskEditFormValues) => Promise<void>;
 }
 
 const fieldSx = {
@@ -97,7 +97,7 @@ export function TaskEditDialog({
     resetField,
     handleSubmit,
     formState: { isSubmitting: isFormSubmitting, isValid, isDirty, errors },
-  } = useForm<TypeTaskEditFormValues>({
+  } = useForm<ITaskEditFormValues>({
     mode: "onChange",
     defaultValues: {
       name: "",

@@ -9,13 +9,30 @@ import {
 } from "@mui/material";
 import type { FieldPath, FieldValues } from "react-hook-form";
 import type { ReactNode } from "react";
-import type {
-  TypeFormSelectFieldProps,
-  TypeFormDueDateFieldsProps,
-} from "@/types";
+import type { UseFormRegister } from "react-hook-form";
+import type { IFormChoiceField, IFormDueDateField } from "@/types";
+import { FORM_SELECT_MENU_PROPS } from "@/constants";
 import styles from "./Form.module.css";
 import AccessTimeIcon from "@mui/icons-material/AccessTime";
 import EventOutlinedIcon from "@mui/icons-material/EventOutlined";
+
+interface IFormSelectFieldProps<
+  TFieldValues extends FieldValues & { name: string },
+> {
+  field: IFormChoiceField;
+  fieldName: "status" | "priority";
+  className: string;
+  isSubmitting?: boolean;
+  register: UseFormRegister<TFieldValues>;
+}
+
+interface IFormDueDateFieldsProps<
+  TFieldValues extends FieldValues & { name: string },
+> {
+  field: IFormDueDateField;
+  isSubmitting?: boolean;
+  register: UseFormRegister<TFieldValues>;
+}
 
 function openNativePicker(inputId: string) {
   const input = document.getElementById(inputId) as HTMLInputElement | null;
@@ -30,21 +47,6 @@ function openNativePicker(inputId: string) {
   input.click();
 }
 
-const menuProps = {
-  PaperProps: {
-    sx: {
-      backgroundColor: "var(--background)",
-      color: "var(--foreground)",
-      "& .MuiMenuItem-root": {
-        backgroundColor: "var(--surface)",
-      },
-      "& .MuiMenuItem-root:hover": {
-        backgroundColor: "var(--brand-soft)",
-      },
-    },
-  },
-};
-
 export function FormSelectField<
   TFieldValues extends FieldValues & { name: string },
 >({
@@ -53,7 +55,7 @@ export function FormSelectField<
   className,
   isSubmitting,
   register,
-}: TypeFormSelectFieldProps<TFieldValues>) {
+}: IFormSelectFieldProps<TFieldValues>) {
   const { ref: inputRef, ...inputProps } = register(
     fieldName as FieldPath<TFieldValues>,
   );
@@ -84,7 +86,7 @@ export function FormSelectField<
           inputRef={inputRef}
           disabled={isSubmitting}
           className={className}
-          MenuProps={menuProps}
+          MenuProps={FORM_SELECT_MENU_PROPS}
           sx={{
             backgroundColor:
               "var(--field-tint, var(--field-surface, var(--surface)))",
@@ -117,7 +119,7 @@ export function FormSelectField<
 
 export function FormDueDateFields<
   TFieldValues extends FieldValues & { name: string },
->({ field, isSubmitting, register }: TypeFormDueDateFieldsProps<TFieldValues>) {
+>({ field, isSubmitting, register }: IFormDueDateFieldsProps<TFieldValues>) {
   const { ref: dateInputRef, ...dateInputProps } = register(
     "dueDate" as FieldPath<TFieldValues>,
     { deps: "dueTime" as FieldPath<TFieldValues> },

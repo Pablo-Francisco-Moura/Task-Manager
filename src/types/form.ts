@@ -1,7 +1,4 @@
-import type { FormEvent } from "react";
-import type { FieldValues, UseFormRegister } from "react-hook-form";
-
-export interface TypeFormChoiceField {
+export interface IFormChoiceField {
   label: string;
   value: string;
   inputId: string;
@@ -9,7 +6,7 @@ export interface TypeFormChoiceField {
   defaultValue: string;
 }
 
-export interface TypeFormDueDateField {
+export interface IFormDueDateField {
   label: string;
   inputId: string;
   dateLabel: string;
@@ -21,51 +18,9 @@ export interface TypeFormDueDateField {
   dateError?: string;
 }
 
-export interface TypeFormDescriptionField {
+export interface IFormDescriptionField {
   label: string;
   inputId: string;
   maxLength: number;
   placeholder: string;
-}
-
-export interface TypeFormSelectFieldProps<
-  TFieldValues extends FieldValues & { name: string },
-> {
-  field: TypeFormChoiceField;
-  fieldName: "status" | "priority";
-  className: string;
-  isSubmitting?: boolean;
-  register: UseFormRegister<TFieldValues>;
-}
-
-export interface TypeFormDueDateFieldsProps<
-  TFieldValues extends FieldValues & { name: string },
-> {
-  field: TypeFormDueDateField;
-  isSubmitting?: boolean;
-  register: UseFormRegister<TFieldValues>;
-}
-
-export interface TypeFormProps<
-  TFieldValues extends FieldValues & { name: string },
-> {
-  title: string;
-  inputId: string;
-  placeholder: string;
-  submitLabel: string;
-  error?: string | null;
-  stepIndex?: 0 | 1;
-  nameError?: string;
-  register: UseFormRegister<TFieldValues>;
-  onSubmit: (event: FormEvent<HTMLFormElement>) => void;
-  stepLabels?: [string, string];
-  statusField?: TypeFormChoiceField;
-  dueDateField?: TypeFormDueDateField;
-  isSubmitting?: boolean;
-  priorityField?: TypeFormChoiceField;
-  submitDisabled?: boolean;
-  descriptionField?: TypeFormDescriptionField;
-  onClose?: () => void;
-  onNextStep?: () => void;
-  onPreviousStep?: () => void;
 }

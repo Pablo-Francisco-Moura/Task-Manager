@@ -5,10 +5,40 @@ import { FormSelectField, FormDueDateFields } from "./FormFields";
 import { useTranslation } from "react-i18next";
 import { Tooltip, IconButton } from "@mui/material";
 import type { FormEvent } from "react";
-import type { TypeFormProps } from "@/types";
-import type { FieldPath, FieldValues } from "react-hook-form";
+import type {
+  FieldPath,
+  FieldValues,
+  UseFormRegister,
+} from "react-hook-form";
+import type {
+  IFormChoiceField,
+  IFormDueDateField,
+  IFormDescriptionField,
+} from "@/types";
 import styles from "./Form.module.css";
 import CloseIcon from "@mui/icons-material/Close";
+
+interface IProps<TFieldValues extends FieldValues & { name: string }> {
+  title: string;
+  inputId: string;
+  placeholder: string;
+  submitLabel: string;
+  error?: string | null;
+  stepIndex?: 0 | 1;
+  nameError?: string;
+  register: UseFormRegister<TFieldValues>;
+  onSubmit: (event: FormEvent<HTMLFormElement>) => void;
+  stepLabels?: [string, string];
+  statusField?: IFormChoiceField;
+  dueDateField?: IFormDueDateField;
+  isSubmitting?: boolean;
+  priorityField?: IFormChoiceField;
+  submitDisabled?: boolean;
+  descriptionField?: IFormDescriptionField;
+  onClose?: () => void;
+  onNextStep?: () => void;
+  onPreviousStep?: () => void;
+}
 
 export function Form<TFieldValues extends FieldValues & { name: string }>({
   title,
@@ -30,7 +60,7 @@ export function Form<TFieldValues extends FieldValues & { name: string }>({
   register,
   onNextStep,
   onPreviousStep,
-}: TypeFormProps<TFieldValues>) {
+}: IProps<TFieldValues>) {
   const { t } = useTranslation();
   const isWizard = stepIndex !== undefined;
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {

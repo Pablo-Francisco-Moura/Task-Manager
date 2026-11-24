@@ -1,6 +1,6 @@
-import type { TypeThemeColors } from "@/types";
+import type { IThemeColors } from "@/types";
 
-interface HslColor {
+interface IHslColor {
   h: number;
   s: number;
   l: number;
@@ -21,7 +21,7 @@ function hexToRgb(hex: string) {
   };
 }
 
-function rgbToHsl(r: number, g: number, b: number): HslColor {
+function rgbToHsl(r: number, g: number, b: number): IHslColor {
   const max = Math.max(r, g, b);
   const min = Math.min(r, g, b);
   const delta = max - min;
@@ -45,7 +45,7 @@ function hexToHsl(hex: string) {
   return rgbToHsl(r, g, b);
 }
 
-function hslToRgb({ h, s, l }: HslColor) {
+function hslToRgb({ h, s, l }: IHslColor) {
   const chroma = (1 - Math.abs(2 * l - 1)) * s;
   const section = h / 60;
   const second = chroma * (1 - Math.abs((section % 2) - 1));
@@ -135,7 +135,7 @@ function loadOriginalIcon() {
   return originalIconPromise;
 }
 
-export function updateBrandIconFavicon(colors: TypeThemeColors) {
+export function updateBrandIconFavicon(colors: IThemeColors) {
   const updateId = ++latestUpdate;
 
   void loadOriginalIcon()

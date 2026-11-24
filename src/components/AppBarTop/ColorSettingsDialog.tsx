@@ -21,17 +21,21 @@ import { hasAccessibleColorSettings } from "@/components/Providers/colorContrast
 import { useTranslation } from "react-i18next";
 import { useEffect, useState } from "react";
 import type {
-  TypeColorSettings,
-  TypeColorSettingsDialogProps,
+  IColorSettings,
 } from "@/types";
+
+interface IProps {
+  open: boolean;
+  onClose: () => void;
+}
 
 export function ColorSettingsDialog({
   open,
   onClose,
-}: TypeColorSettingsDialogProps) {
+}: IProps) {
   const { t } = useTranslation();
   const { theme, colorSettings, setColorSettings } = useTheme();
-  const [draft, setDraft] = useState<TypeColorSettings>(colorSettings);
+  const [draft, setDraft] = useState<IColorSettings>(colorSettings);
   const colors = getThemeColors(theme, draft);
   const canApplyColors = hasAccessibleColorSettings(draft);
   const brandContrast = contrastRatio(colors.brandText, colors.brandSoft);
@@ -44,12 +48,12 @@ export function ColorSettingsDialog({
     if (open) setDraft(colorSettings);
   }, [colorSettings, open]);
 
-  const updateColor = (key: keyof TypeColorSettings, value: string) => {
+  const updateColor = (key: keyof IColorSettings, value: string) => {
     setDraft((current) => ({ ...current, [key]: value }));
   };
 
   const colorControl = (
-    key: keyof TypeColorSettings,
+    key: keyof IColorSettings,
     label: string,
     value: string,
   ) => (

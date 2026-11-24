@@ -1,15 +1,10 @@
-import type { ReactNode } from "react";
-import type { TypeColorSettings } from "./color";
+import type { IColorSettings } from "./color";
 
 export type TypeTheme = "light" | "dark";
 
-export interface TypeThemeContextProps {
+export interface IThemeContext {
   theme: TypeTheme;
-  colorSettings: TypeColorSettings;
+  colorSettings: IColorSettings;
   toggleTheme: () => void;
-  setColorSettings: (settings: TypeColorSettings) => void;
-}
-
-export interface TypeThemeProviderProps {
-  children: ReactNode;
+  setColorSettings: (settings: IColorSettings) => void;
 }

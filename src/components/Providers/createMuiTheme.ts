@@ -1,11 +1,11 @@
 import { createTheme } from "@mui/material/styles";
 import { getThemeColors } from "./colorTokens";
 import { DEFAULT_COLOR_SETTINGS } from "@/constants";
-import type { TypeTheme, TypeThemeColors } from "@/types";
+import type { IThemeColors, TypeTheme } from "@/types";
 
 export function createMuiTheme(
   mode: TypeTheme,
-  colors: TypeThemeColors = getThemeColors(mode, DEFAULT_COLOR_SETTINGS),
+  colors: IThemeColors = getThemeColors(mode, DEFAULT_COLOR_SETTINGS),
 ) {
   return createTheme({
     palette: {

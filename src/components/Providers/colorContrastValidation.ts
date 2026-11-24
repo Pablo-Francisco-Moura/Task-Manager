@@ -3,9 +3,9 @@ import {
   REQUIRED_UI_CONTRAST,
 } from "@/constants";
 import { contrastRatio, getThemeColors } from "./colorTokens";
-import type { TypeColorSettings, TypeTheme, TypeThemeColors } from "@/types";
+import type { IColorSettings, IThemeColors, TypeTheme } from "@/types";
 
-function hasAccessibleThemeContrast(colors: TypeThemeColors) {
+function hasAccessibleThemeContrast(colors: IThemeColors) {
   const textBackgrounds = [
     colors.background,
     colors.surface,
@@ -32,7 +32,7 @@ function hasAccessibleThemeContrast(colors: TypeThemeColors) {
   );
 }
 
-export function hasAccessibleColorSettings(settings: TypeColorSettings) {
+export function hasAccessibleColorSettings(settings: IColorSettings) {
   const themes: TypeTheme[] = ["light", "dark"];
   return themes.every((theme) =>
     hasAccessibleThemeContrast(getThemeColors(theme, settings)),

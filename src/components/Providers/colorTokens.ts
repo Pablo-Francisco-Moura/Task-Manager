@@ -7,8 +7,9 @@ import {
   COLOR_CONTRAST_SEARCH_STEPS,
   DEFAULT_COLOR_SETTINGS,
   REQUIRED_TEXT_CONTRAST,
+  WORKSPACE_MEMBER_BASE_COLORS,
 } from "@/constants";
-import type { TypeColorSettings, TypeThemeColors, TypeTheme } from "@/types";
+import type { IColorSettings, IThemeColors, TypeTheme } from "@/types";
 import { updateBrandIconFavicon } from "@/utils/brandIcon";
 
 function normalizeHex(value: unknown, fallback: string) {
@@ -17,10 +18,10 @@ function normalizeHex(value: unknown, fallback: string) {
     : fallback;
 }
 
-export function normalizeColorSettings(value: unknown): TypeColorSettings {
+export function normalizeColorSettings(value: unknown): IColorSettings {
   const settings =
     value && typeof value === "object"
-      ? (value as Partial<TypeColorSettings>)
+      ? (value as Partial<IColorSettings>)
       : {};
 
   return {
@@ -164,18 +165,6 @@ function getAccessibleBrandSoft(brand: string, surface: string) {
   return surface;
 }
 
-const WORKSPACE_MEMBER_BASE_COLORS = [
-  "#b42318",
-  "#b54708",
-  "#7a5a00",
-  "#3f6212",
-  "#027a7a",
-  "#175cd3",
-  "#6941c6",
-  "#a11574",
-  "#475467",
-];
-
 function chooseContrastText(backgrounds: string[]) {
   const blackContrast = minimumContrast("#000000", backgrounds);
   const whiteContrast = minimumContrast("#ffffff", backgrounds);
@@ -210,8 +199,8 @@ function getAccentHover(accent: string, theme: TypeTheme) {
 
 export function getThemeColors(
   theme: TypeTheme,
-  settings: TypeColorSettings,
-): TypeThemeColors {
+  settings: IColorSettings,
+): IThemeColors {
   const base = BASE_THEME_COLORS[theme];
   const requestedBrand = normalizeHex(
     settings.brand,
@@ -258,7 +247,7 @@ export function getThemeColors(
   };
 }
 
-export function applyThemeColors(colors: TypeThemeColors) {
+export function applyThemeColors(colors: IThemeColors) {
   const root = document.documentElement;
   root.style.setProperty("--brand", colors.brand);
   root.style.setProperty("--brand-text", colors.brandText);

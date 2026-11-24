@@ -1,9 +1,9 @@
-export interface TypeColorSettings {
+export interface IColorSettings {
   brand: string;
   accent: string;
 }
 
-export interface TypeThemeColors {
+export interface IThemeColors {
   line: string;
   muted: string;
   brand: string;
@@ -18,9 +18,4 @@ export interface TypeThemeColors {
   brandContrast: string;
   accentContrast: string;
   workspaceMemberColors: string[];
-}
-
-export interface TypeColorSettingsDialogProps {
-  open: boolean;
-  onClose: () => void;
 }

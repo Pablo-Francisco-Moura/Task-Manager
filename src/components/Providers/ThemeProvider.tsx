@@ -10,7 +10,10 @@ import {
 } from "react";
 import { createMuiTheme } from "./createMuiTheme";
 import { ThemeProvider as MuiThemeProvider } from "@mui/material/styles";
-import { colorSettingsStorageKey, themeStorageKey } from "@/constants/app";
+import {
+  COLOR_SETTINGS_STORAGE_KEY,
+  THEME_STORAGE_KEY,
+} from "@/constants/app";
 import { DEFAULT_COLOR_SETTINGS } from "@/constants";
 import {
   getThemeColors,
@@ -19,11 +22,14 @@ import {
 } from "./colorTokens";
 import { hasAccessibleColorSettings } from "./colorContrastValidation";
 import type {
-  TypeColorSettings,
+  IColorSettings,
   TypeTheme,
-  TypeThemeContextProps,
-  TypeThemeProviderProps,
+  IThemeContext,
 } from "@/types";
+
+interface IProps {
+  children: React.ReactNode;
+}
 
 const useIsomorphicLayoutEffect =
   typeof window === "undefined" ? useEffect : useLayoutEffect;
@@ -38,7 +44,7 @@ function getSystemTheme(): TypeTheme {
 
 function readStoredTheme(): TypeTheme {
   try {
-    const savedTheme = window.localStorage.getItem(themeStorageKey);
+    const savedTheme = window.localStorage.getItem(THEME_STORAGE_KEY);
     if (savedTheme === "dark" || savedTheme === "light") {
       return savedTheme;
     }
@@ -49,9 +55,11 @@ function readStoredTheme(): TypeTheme {
   return getSystemTheme();
 }
 
-function readStoredColorSettings(): TypeColorSettings {
+function readStoredColorSettings(): IColorSettings {
   try {
-    const savedSettings = window.localStorage.getItem(colorSettingsStorageKey);
+    const savedSettings = window.localStorage.getItem(
+      COLOR_SETTINGS_STORAGE_KEY,
+    );
     if (!savedSettings) return DEFAULT_COLOR_SETTINGS;
 
     const settings = normalizeColorSettings(JSON.parse(savedSettings));
@@ -80,12 +88,12 @@ function applyThemeClass(theme: TypeTheme) {
   root.style.colorScheme = theme;
 }
 
-const ThemeContext = createContext<TypeThemeContextProps | undefined>(undefined);
+const ThemeContext = createContext<IThemeContext | undefined>(undefined);
 
-export const ThemeProvider = ({ children }: TypeThemeProviderProps) => {
+export const ThemeProvider = ({ children }: IProps) => {
   const [theme, setTheme] = useState<TypeTheme>("light");
   const [colorSettings, setStoredColorSettings] =
-    useState<TypeColorSettings>(DEFAULT_COLOR_SETTINGS);
+    useState<IColorSettings>(DEFAULT_COLOR_SETTINGS);
   const [isInitialized, setIsInitialized] = useState(false);
   const effectiveColors = useMemo(
     () => getThemeColors(theme, colorSettings),
@@ -95,7 +103,7 @@ export const ThemeProvider = ({ children }: TypeThemeProviderProps) => {
     () => createMuiTheme(theme, effectiveColors),
     [theme, effectiveColors],
   );
-  const updateColorSettings = (settings: TypeColorSettings) => {
+  const updateColorSettings = (settings: IColorSettings) => {
     const normalizedSettings = normalizeColorSettings(settings);
     if (hasAccessibleColorSettings(normalizedSettings)) {
       setStoredColorSettings(normalizedSettings);
@@ -118,9 +126,9 @@ export const ThemeProvider = ({ children }: TypeThemeProviderProps) => {
     applyThemeClass(theme);
     applyThemeColors(effectiveColors);
     try {
-      window.localStorage.setItem(themeStorageKey, theme);
+      window.localStorage.setItem(THEME_STORAGE_KEY, theme);
       window.localStorage.setItem(
-        colorSettingsStorageKey,
+        COLOR_SETTINGS_STORAGE_KEY,
         JSON.stringify(colorSettings),
       );
     } catch {

@@ -8,8 +8,8 @@ import {
 import { prisma } from "@/lib/prisma";
 import { createHash } from "node:crypto";
 import { cleanDatabase } from "@/utils";
-import { expect, test, describe, beforeEach, afterAll, vi } from "vitest";
 import { decryptGmailToken } from "@/server/integrations/gmailCrypto";
+import { expect, test, describe, beforeEach, afterAll, vi } from "vitest";
 
 beforeEach(async () => {
   await cleanDatabase();
@@ -423,7 +423,11 @@ describe("Guest workspace session", () => {
         displayName: "Assistente Gmail",
         projectMembers: {
           create: [
-            { project: { connect: { id_workspaceId: { id: projectId, workspaceId } } } },
+            {
+              project: {
+                connect: { id_workspaceId: { id: projectId, workspaceId } },
+              },
+            },
             {
               project: {
                 connect: {
@@ -545,7 +549,9 @@ describe("Guest workspace session", () => {
         {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ projectIds: [privateProjectId, projectId, projectId] }),
+          body: JSON.stringify({
+            projectIds: [privateProjectId, projectId, projectId],
+          }),
         },
       ),
     );
@@ -662,8 +668,18 @@ describe("Guest workspace session", () => {
         }),
       )
       .mockResolvedValueOnce(
-        new Response(null, { status: 200 }),
-      );
+        new Response(JSON.stringify({ access_token: "sync-access-secret" }), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        }),
+      )
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ historyId: "100" }), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        }),
+      )
+      .mockResolvedValueOnce(new Response(null, { status: 200 }));
 
     try {
       const callbackResponse = await nextApiGet(
@@ -710,25 +726,21 @@ describe("Guest workspace session", () => {
         },
       });
       const createRuleResponse = await POST(
-        apiRequest(
-          `integrations/gmail/${integration!.id}/rules`,
-          ownerCookie,
-          {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              workspaceId,
-              projectId: ruleProject.id,
-              categoryName: "Financeiro",
-              keywords: ["invoice", "fatura"],
-              senderAddresses: ["billing@example.com"],
-              senderDomains: ["example.com"],
-              enabled: true,
-              includeInbox: true,
-              includeSpam: false,
-            }),
-          },
-        ),
+        apiRequest(`integrations/gmail/${integration!.id}/rules`, ownerCookie, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            workspaceId,
+            projectId: ruleProject.id,
+            categoryName: "Financeiro",
+            keywords: ["invoice", "fatura"],
+            senderAddresses: ["billing@example.com"],
+            senderDomains: ["example.com"],
+            enabled: true,
+            includeInbox: true,
+            includeSpam: false,
+          }),
+        }),
       );
       expect(createRuleResponse.status).toBe(201);
       const createdRule = (await createRuleResponse.json()) as {
@@ -783,6 +795,70 @@ describe("Guest workspace session", () => {
         ),
       );
       expect(deleteRuleResponse.status).toBe(200);
+
+      const syncResponse = await POST(
+        apiRequest(`integrations/gmail/${integration!.id}/sync`, ownerCookie, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ workspaceId }),
+        }),
+      );
+      expect(syncResponse.status).toBe(200);
+      expect(await syncResponse.json()).toMatchObject({
+        importedCount: 0,
+        reviewedCount: 0,
+        initialSync: true,
+        historyId: "100",
+      });
+
+      const reviewMessage = await prisma.gmailMessage.create({
+        data: {
+          integrationId: integration!.id,
+          workspaceId,
+          gmailMessageId: "gmail-review-message",
+          gmailThreadId: "gmail-review-thread",
+          subject: "Fatura pendente",
+          fromEmail: "billing@example.com",
+          status: "needs_review",
+          projectId: ruleProject.id,
+          projectWorkspaceId: workspaceId,
+        },
+      });
+      const messageListResponse = await nextApiGet(
+        apiRequest(
+          `integrations/gmail/${integration!.id}/messages?workspaceId=${workspaceId}&status=needs_review`,
+          ownerCookie,
+        ),
+      );
+      expect(messageListResponse.status).toBe(200);
+      expect(await messageListResponse.json()).toMatchObject({
+        messages: [
+          expect.objectContaining({
+            id: reviewMessage.id,
+            gmailMessageId: "gmail-review-message",
+          }),
+        ],
+      });
+      const discardResponse = await POST(
+        apiRequest(
+          `integrations/gmail/messages/${reviewMessage.id}/review`,
+          ownerCookie,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              workspaceId,
+              action: "discard",
+              note: "Nao exige acao",
+            }),
+          },
+        ),
+      );
+      expect(discardResponse.status).toBe(200);
+      expect(await discardResponse.json()).toMatchObject({
+        messageId: reviewMessage.id,
+        status: "discarded",
+      });
 
       const disconnectResponse = await nextApiDelete(
         apiRequest(

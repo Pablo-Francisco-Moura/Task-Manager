@@ -1,10 +1,8 @@
-import type { Prisma } from "@prisma/client";
-import type { WorkspaceRole } from "@prisma/client";
-
-type ProjectAccessClient = Pick<Prisma.TransactionClient, "workspaceMember">;
+import type { Prisma, WorkspaceRole } from "@prisma/client";
+import type { TypeProjectAccessClient } from "@/types";
 
 export async function getWorkspaceRole(
-  client: ProjectAccessClient,
+  client: TypeProjectAccessClient,
   workspaceId: string,
   userId: string,
 ): Promise<WorkspaceRole | null> {

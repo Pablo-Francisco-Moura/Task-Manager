@@ -1,9 +1,5 @@
 import type { Prisma } from "@prisma/client";
-
-type ActivityClient = Pick<
-  Prisma.TransactionClient,
-  "projectActivity" | "user"
->;
+import type { TypeProjectActivityClient } from "@/types";
 
 interface ICreateProjectActivityInput {
   type:
@@ -26,7 +22,7 @@ interface ICreateProjectActivityInput {
 }
 
 export async function createProjectActivity(
-  client: ActivityClient,
+  client: TypeProjectActivityClient,
   input: ICreateProjectActivityInput,
 ) {
   const actor = await client.user.findUnique({

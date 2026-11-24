@@ -1,8 +1,8 @@
-import type { TaskPriorityValue } from "@/types/taskPriority";
+import type { TypeTaskPriorityValue } from "@/types/taskPriority";
 
 export function normalizeTaskPriority(
   value?: string | null,
-): TaskPriorityValue {
+): TypeTaskPriorityValue {
   return value === "low" || value === "normal" || value === "high"
     ? value
     : "normal";

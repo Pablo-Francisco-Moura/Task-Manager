@@ -394,7 +394,11 @@ describe("Guest workspace session", () => {
       }),
     );
     const ownerCookie = cookieFrom(ownerResponse);
-    const { workspaceId } = await ownerResponse.json();
+    const ownerData = (await ownerResponse.json()) as {
+      workspaceId: string;
+      user: { id: string };
+    };
+    const { workspaceId } = ownerData;
     const projectResponse = await POST(
       apiRequest("project", ownerCookie, {
         method: "POST",
@@ -571,7 +575,11 @@ describe("Guest workspace session", () => {
       }),
     );
     const ownerCookie = cookieFrom(ownerResponse);
-    const { workspaceId } = await ownerResponse.json();
+    const ownerData = (await ownerResponse.json()) as {
+      workspaceId: string;
+      user: { id: string };
+    };
+    const { workspaceId } = ownerData;
 
     const automation = await prisma.workspaceAutomation.create({
       data: {
@@ -693,6 +701,88 @@ describe("Guest workspace session", () => {
       expect(replayResponse.headers.get("location")).toBe(
         "/?gmail=invalid_state",
       );
+
+      const ruleProject = await prisma.project.create({
+        data: {
+          name: "Projetos Gmail",
+          workspaceId,
+          createdById: ownerData.user.id,
+        },
+      });
+      const createRuleResponse = await POST(
+        apiRequest(
+          `integrations/gmail/${integration!.id}/rules`,
+          ownerCookie,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              workspaceId,
+              projectId: ruleProject.id,
+              categoryName: "Financeiro",
+              keywords: ["invoice", "fatura"],
+              senderAddresses: ["billing@example.com"],
+              senderDomains: ["example.com"],
+              enabled: true,
+              includeInbox: true,
+              includeSpam: false,
+            }),
+          },
+        ),
+      );
+      expect(createRuleResponse.status).toBe(201);
+      const createdRule = (await createRuleResponse.json()) as {
+        rule: { id: number };
+      };
+      expect(createdRule.rule.id).toBeGreaterThan(0);
+
+      const updateRuleResponse = await nextApiPatch(
+        apiRequest(
+          `integrations/gmail/${integration!.id}/rules/${createdRule.rule.id}`,
+          ownerCookie,
+          {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              workspaceId,
+              enabled: false,
+              keywords: ["pagamento"],
+            }),
+          },
+        ),
+      );
+      expect(updateRuleResponse.status).toBe(200);
+      expect(await updateRuleResponse.json()).toMatchObject({
+        rule: {
+          enabled: false,
+          keywords: ["pagamento"],
+        },
+      });
+
+      const listRulesResponse = await nextApiGet(
+        apiRequest(
+          `integrations/gmail/${integration!.id}/rules?workspaceId=${workspaceId}`,
+          ownerCookie,
+        ),
+      );
+      expect(listRulesResponse.status).toBe(200);
+      expect(await listRulesResponse.json()).toMatchObject({
+        rules: [
+          expect.objectContaining({
+            id: createdRule.rule.id,
+            categoryName: "Financeiro",
+          }),
+        ],
+      });
+
+      const deleteRuleResponse = await nextApiDelete(
+        apiRequest(
+          `integrations/gmail/${integration!.id}/rules/${createdRule.rule.id}?workspaceId=${workspaceId}`,
+          ownerCookie,
+          { method: "DELETE" },
+        ),
+      );
+      expect(deleteRuleResponse.status).toBe(200);
 
       const disconnectResponse = await nextApiDelete(
         apiRequest(

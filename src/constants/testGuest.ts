@@ -5,3 +5,12 @@ export const TEST_GUEST_IDENTITY = {
 };
 
 export const TEST_GUEST_COOKIE = `guest_session=${TEST_GUEST_IDENTITY.sessionToken}`;
+
+export const TEST_PROJECT_DEFAULTS = {
+  workspaceId: TEST_GUEST_IDENTITY.workspaceId,
+  createdById: TEST_GUEST_IDENTITY.userId,
+};
+
+export const TEST_TASK_DEFAULTS = {
+  createdById: TEST_GUEST_IDENTITY.userId,
+};

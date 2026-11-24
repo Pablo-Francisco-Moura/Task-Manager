@@ -1,14 +1,13 @@
 import { Hono } from "hono";
 import { prisma } from "@/lib/prisma";
-import { TEST_GUEST_COOKIE, TEST_GUEST_IDENTITY } from "@/constants/testGuest";
+import {
+  TEST_GUEST_COOKIE,
+  TEST_GUEST_IDENTITY,
+  TEST_PROJECT_DEFAULTS,
+  TEST_TASK_DEFAULTS,
+} from "@/constants/testGuest";
 import type { TypeSessionEnv } from "@/types/session";
-import type { Project, Task, Prisma } from "@prisma/client";
-
-const projectDefaults = {
-  workspaceId: TEST_GUEST_IDENTITY.workspaceId,
-  createdById: TEST_GUEST_IDENTITY.userId,
-};
-const taskDefaults = { createdById: TEST_GUEST_IDENTITY.userId };
+import type { TypeTestPrisma } from "@/types";
 
 function withCreateDefaults<T extends object>(delegate: T, defaults: object) {
   return new Proxy(delegate, {
@@ -48,23 +47,8 @@ function withCreateDefaults<T extends object>(delegate: T, defaults: object) {
   });
 }
 
-const projectDelegate = withCreateDefaults(prisma.project, projectDefaults);
-const taskDelegate = withCreateDefaults(prisma.task, taskDefaults);
-
-type TypeTestPrisma = Omit<typeof prisma, "project" | "task"> & {
-  project: Omit<typeof prisma.project, "create" | "createMany"> & {
-    create(args: { data: Record<string, unknown> }): Promise<Project>;
-    createMany(args: {
-      data: Record<string, unknown>[];
-    }): Promise<Prisma.BatchPayload>;
-  };
-  task: Omit<typeof prisma.task, "create" | "createMany"> & {
-    create(args: { data: Record<string, unknown> }): Promise<Task>;
-    createMany(args: {
-      data: Record<string, unknown>[];
-    }): Promise<Prisma.BatchPayload>;
-  };
-};
+const projectDelegate = withCreateDefaults(prisma.project, TEST_PROJECT_DEFAULTS);
+const taskDelegate = withCreateDefaults(prisma.task, TEST_TASK_DEFAULTS);
 
 export const testPrisma = new Proxy(prisma, {
   get(target, property) {

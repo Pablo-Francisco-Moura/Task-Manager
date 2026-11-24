@@ -134,6 +134,20 @@ export function MembersScreen() {
     onError: () => setMutationError(t("members.gmailConnectError")),
   });
 
+  const disconnectGmailMutation = useMutation({
+    mutationFn: async (automation: TypeWorkspaceAutomationMember) => {
+      if (!activeWorkspaceId || !automation.gmailIntegration) return;
+      await api.delete(
+        `/integrations/gmail/${automation.gmailIntegration.id}?workspaceId=${activeWorkspaceId}`,
+      );
+    },
+    onSuccess: async () => {
+      await invalidateMemberData();
+      showFeedback(t("members.gmailDisconnected"));
+    },
+    onError: () => setMutationError(t("members.gmailDisconnectError")),
+  });
+
   const normalizedSearch = search.trim().toLowerCase();
   const filteredMembers = (data?.members ?? []).filter((member) =>
     `${member.displayName} ${member.kind === "user" ? member.username ?? "" : ""} ${member.projects
@@ -247,6 +261,9 @@ export function MembersScreen() {
               }}
               onManageProjects={openProjectDialog}
               onConnectGmail={() => connectGmailMutation.mutate()}
+              onDisconnectGmail={(selectedMember) =>
+                disconnectGmailMutation.mutate(selectedMember)
+              }
               onRemove={(selectedMember) => {
                 setMutationError(null);
                 setMemberToRemove(selectedMember);

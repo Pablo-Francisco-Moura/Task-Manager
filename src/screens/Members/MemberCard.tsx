@@ -20,6 +20,7 @@ import PaletteOutlinedIcon from "@mui/icons-material/PaletteOutlined";
 import SmartToyOutlinedIcon from "@mui/icons-material/SmartToyOutlined";
 import FolderOpenOutlinedIcon from "@mui/icons-material/FolderOpenOutlined";
 import LinkOutlinedIcon from "@mui/icons-material/LinkOutlined";
+import LinkOffOutlinedIcon from "@mui/icons-material/LinkOffOutlined";
 
 interface IProps {
   member: TypeWorkspaceMember | TypeWorkspaceAutomationMember;
@@ -30,6 +31,7 @@ interface IProps {
     member: TypeWorkspaceMember | TypeWorkspaceAutomationMember,
   ) => void;
   onConnectGmail?: (member: TypeWorkspaceAutomationMember) => void;
+  onDisconnectGmail?: (member: TypeWorkspaceAutomationMember) => void;
 }
 
 export function MemberCard({
@@ -39,6 +41,7 @@ export function MemberCard({
   onEditColor,
   onManageProjects,
   onConnectGmail,
+  onDisconnectGmail,
 }: IProps) {
   const { t, i18n } = useTranslation();
 
@@ -184,6 +187,19 @@ export function MemberCard({
                   onClick={() => onConnectGmail(member)}
                 >
                   <LinkOutlinedIcon />
+                </IconButton>
+              </Tooltip>
+            ) : null}
+            {member.kind === "automation" &&
+            member.gmailIntegration &&
+            onDisconnectGmail ? (
+              <Tooltip title={t("members.disconnectGmail")}>
+                <IconButton
+                  color="error"
+                  aria-label={`${t("members.disconnectGmail")}: ${member.displayName}`}
+                  onClick={() => onDisconnectGmail(member)}
+                >
+                  <LinkOffOutlinedIcon />
                 </IconButton>
               </Tooltip>
             ) : null}

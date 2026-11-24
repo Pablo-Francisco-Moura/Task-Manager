@@ -652,6 +652,9 @@ describe("Guest workspace session", () => {
           status: 200,
           headers: { "Content-Type": "application/json" },
         }),
+      )
+      .mockResolvedValueOnce(
+        new Response(null, { status: 200 }),
       );
 
     try {
@@ -690,6 +693,35 @@ describe("Guest workspace session", () => {
       expect(replayResponse.headers.get("location")).toBe(
         "/?gmail=invalid_state",
       );
+
+      const disconnectResponse = await nextApiDelete(
+        apiRequest(
+          `integrations/gmail/${integration!.id}?workspaceId=${workspaceId}`,
+          ownerCookie,
+          { method: "DELETE" },
+        ),
+      );
+      expect(disconnectResponse.status).toBe(200);
+      expect(await disconnectResponse.json()).toMatchObject({
+        integrationId: integration!.id,
+        status: "disconnected",
+      });
+      expect(
+        await prisma.emailIntegration.findUnique({
+          where: { id: integration!.id },
+          select: {
+            status: true,
+            encryptedRefreshToken: true,
+            tokenKeyVersion: true,
+            disconnectedAt: true,
+          },
+        }),
+      ).toMatchObject({
+        status: "disconnected",
+        encryptedRefreshToken: null,
+        tokenKeyVersion: null,
+        disconnectedAt: expect.any(Date),
+      });
     } finally {
       fetchMock.mockRestore();
     }

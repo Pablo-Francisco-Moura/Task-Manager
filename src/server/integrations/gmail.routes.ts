@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { ACCOUNT_SESSION_COOKIE_NAME } from "@/constants/session";
 import { getAccountSessionByToken } from "@/server/session/session.helpers";
 import {
+  decryptGmailToken,
   encryptGmailToken,
   hashOAuthState,
   validateSecretKey,
@@ -251,6 +252,65 @@ routes.get("/integrations/gmail/oauth/callback", async (context) => {
   });
 
   return context.redirect(`/?gmail=connected`);
+});
+
+routes.delete("/integrations/gmail/:integrationId", async (context) => {
+  const integrationId = Number(context.req.param("integrationId"));
+  const workspaceId = context.req.query("workspaceId");
+  if (
+    !Number.isInteger(integrationId) ||
+    integrationId <= 0 ||
+    !workspaceId ||
+    !isUuid(workspaceId)
+  ) {
+    return context.json({ error: "Invalid integration or workspace id" }, 400);
+  }
+
+  const authorization = await requireOwner(context, workspaceId);
+  if ("error" in authorization) {
+    return context.json({ error: authorization.error }, authorization.status);
+  }
+
+  const integration = await prisma.emailIntegration.findUnique({
+    where: { id_workspaceId: { id: integrationId, workspaceId } },
+  });
+  if (!integration) {
+    return context.json({ error: "Gmail integration not found" }, 404);
+  }
+
+  if (integration.encryptedRefreshToken) {
+    try {
+      const refreshToken = decryptGmailToken(
+        integration.encryptedRefreshToken,
+      );
+      await fetch("https://oauth2.googleapis.com/revoke", {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({ token: refreshToken }),
+      });
+    } catch {
+      // Credentials are always cleared locally even if Google is unavailable.
+    }
+  }
+
+  await prisma.emailIntegration.update({
+    where: {
+      id_workspaceId: { id: integration.id, workspaceId },
+    },
+    data: {
+      encryptedRefreshToken: null,
+      tokenKeyVersion: null,
+      status: "disconnected",
+      disconnectedAt: new Date(),
+      syncLeaseUntil: null,
+      lastErrorCode: null,
+    },
+  });
+
+  return context.json({
+    integrationId: integration.id,
+    status: "disconnected",
+  });
 });
 
 export { routes as gmailIntegrationRoutes };

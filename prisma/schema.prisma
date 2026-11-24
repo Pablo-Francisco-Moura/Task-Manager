@@ -76,6 +76,7 @@ enum GmailMessageStatus {
   bulk_filtered
   ignored
   processed
+  discarded
   retryable_error
   permanent_error
 }

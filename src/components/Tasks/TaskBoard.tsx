@@ -12,7 +12,7 @@ import { useTranslation } from "react-i18next";
 import { TaskCardPreview } from "./SortableTaskCard";
 import { TaskStatusColumn } from "./TaskStatusColumn";
 import { getColumnStatus, groupTasks } from "./taskBoard.utils";
-import { statusLabelKeys, taskStatuses } from "@/constants";
+import { STATUS_LABEL_KEYS, TASK_STATUSES } from "@/constants";
 import { arrayMove, sortableKeyboardCoordinates } from "@dnd-kit/sortable";
 import type {
   DragEndEvent,
@@ -51,7 +51,7 @@ export function TaskBoard({
   const tasksByStatus = groupTasks(tasks);
 
   const findStatusForTask = (taskId: number) =>
-    taskStatuses.find((status) =>
+    TASK_STATUSES.find((status) =>
       tasksByStatus[status].some((task) => task.id === taskId),
     );
   const taskName = (id: UniqueIdentifier) =>
@@ -59,7 +59,7 @@ export function TaskBoard({
   const targetStatus = (id: UniqueIdentifier) =>
     getColumnStatus(String(id)) ?? findStatusForTask(Number(id));
   const statusLabel = (status: TypeLocalTaskStatus | undefined) =>
-    status ? t(statusLabelKeys[status]) : "";
+    status ? t(STATUS_LABEL_KEYS[status]) : "";
 
   const onDragEnd = ({ active, over }: DragEndEvent) => {
     setActiveTaskId(null);
@@ -144,7 +144,7 @@ export function TaskBoard({
         aria-label={t("task.board")}
         aria-busy={isSaving}
       >
-        {taskStatuses.map((status) => {
+        {TASK_STATUSES.map((status) => {
           const statusTasks = tasksByStatus[status];
           const headingId = `task-column-${status}`;
 

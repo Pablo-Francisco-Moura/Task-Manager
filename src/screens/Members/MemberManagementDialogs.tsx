@@ -16,8 +16,8 @@ import {
 import {
   getWorkspaceMemberColor,
   isWorkspaceMemberColorIndex,
-  WORKSPACE_MEMBER_COLOR_INDICES,
 } from "@/utils/workspaceMemberColors";
+import { WORKSPACE_MEMBER_COLOR_INDICES } from "@/constants";
 import { useTranslation } from "react-i18next";
 import type {
   TypeMemberProject,

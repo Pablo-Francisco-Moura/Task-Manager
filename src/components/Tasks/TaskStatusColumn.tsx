@@ -5,7 +5,7 @@ import {
 import { getColumnId } from "./taskBoard.utils";
 import { useDroppable } from "@dnd-kit/core";
 import { useTranslation } from "react-i18next";
-import { statusLabelKeys } from "@/constants";
+import { STATUS_LABEL_KEYS } from "@/constants";
 import { SortableTaskCard } from "./SortableTaskCard";
 import type { TypeLocalTask, TypeLocalTaskStatus } from "@/types/localData";
 import styles from "./TaskBoard.module.css";
@@ -38,7 +38,7 @@ export function TaskStatusColumn({
     >
       <header className={styles.columnHeader}>
         <h3 id={headingId} className={styles.columnTitle}>
-          {t(statusLabelKeys[status])}
+          {t(STATUS_LABEL_KEYS[status])}
         </h3>
         <span className={styles.columnCount}>{tasks.length}</span>
       </header>

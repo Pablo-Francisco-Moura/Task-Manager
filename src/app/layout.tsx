@@ -1,10 +1,10 @@
-import { metadataTitle } from "../constants/app";
+import { APP_METADATA_TITLE } from "../constants/app";
 import type { Metadata } from "next";
 import Script from "next/script";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: metadataTitle,
+  title: APP_METADATA_TITLE,
   icons: { icon: "/icon.png", shortcut: "/icon.png" },
 };
 

@@ -1,4 +1,4 @@
-export const baseApiRoute = "/api";
+export const BASE_API_ROUTE = "/api";
 
 export const ROUTES = {
   TASK: "/task",

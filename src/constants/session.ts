@@ -33,3 +33,7 @@ export const DATABASE_HEALTH_RETRY_INTERVAL_MS = 5_000;
 
 export const SESSION_BOOTSTRAP_COMPLETED_STORAGE_KEY =
   "session_bootstrap_completed";
+
+export const ACCOUNT_SESSION_EXPIRED_EVENT = "account-session-expired";
+
+export const WORKSPACE_INVITE_TTL_MS = 7 * 24 * 60 * 60 * 1000;

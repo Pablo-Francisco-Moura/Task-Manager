@@ -2,13 +2,13 @@
 
 import { I18nextProvider } from "react-i18next";
 import { createI18nInstance } from "./i18n";
-import { languageStorageKey } from "@/constants/app";
+import { LANGUAGE_STORAGE_KEY } from "@/constants/app";
 import React, { useEffect, useState } from "react";
 import type { TypeLocale } from "@/types";
 
 function readStoredLanguage(): TypeLocale {
   try {
-    const savedLanguage = window.localStorage.getItem(languageStorageKey);
+    const savedLanguage = window.localStorage.getItem(LANGUAGE_STORAGE_KEY);
     if (savedLanguage === "pt" || savedLanguage === "en") {
       return savedLanguage;
     }
@@ -33,7 +33,7 @@ export default function ClientI18nProvider({ children, language }: IProps) {
     const nextLanguage = readStoredLanguage();
 
     try {
-      window.localStorage.setItem(languageStorageKey, nextLanguage);
+      window.localStorage.setItem(LANGUAGE_STORAGE_KEY, nextLanguage);
     } catch {
       // Keep the browser preference active when storage is unavailable.
     }

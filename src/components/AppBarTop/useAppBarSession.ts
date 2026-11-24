@@ -2,19 +2,17 @@
 
 import {
   useEffect,
-  type Dispatch,
-  type SetStateAction,
   type MutableRefObject,
 } from "react";
 import {
   GUEST_PROFILE_STORAGE_KEY,
   ACCOUNT_IMPORT_STORAGE_KEY,
   ACCOUNT_SESSION_STORAGE_KEY,
+  ACCOUNT_SESSION_EXPIRED_EVENT,
 } from "@/constants/session";
 import {
   accountWorkspaceRequest,
   isAccountSessionExpired,
-  ACCOUNT_SESSION_EXPIRED_EVENT,
 } from "@/lib/accountWorkspaceApi";
 import { useRouter } from "next/navigation";
 import { workspaceUrl } from "@/utils/workspaceUrl";
@@ -25,21 +23,20 @@ import type {
   TypeGuestProfileState,
   TypeAccountSessionState,
   TypeWorkspaceMembership,
+  TypeStateSetter,
 } from "@/types";
-
-type Setter<T> = Dispatch<SetStateAction<T>>;
 
 interface IProps {
   accountSession: TypeAccountSessionState | null;
-  setAccountSession: Setter<TypeAccountSessionState | null>;
-  setGuestProfile: Setter<TypeGuestProfileState>;
+  setAccountSession: TypeStateSetter<TypeAccountSessionState | null>;
+  setGuestProfile: TypeStateSetter<TypeGuestProfileState>;
   accountWorkspaces: TypeWorkspaceMembership[];
-  setAccountWorkspaces: Setter<TypeWorkspaceMembership[]>;
+  setAccountWorkspaces: TypeStateSetter<TypeWorkspaceMembership[]>;
   activeWorkspaceId: string | null;
-  setActiveWorkspaceId: Setter<string | null>;
-  setIsImportDialogOpen: Setter<boolean>;
-  setIsLoadingWorkspaces: Setter<boolean>;
-  setWorkspaceError: Setter<string | null>;
+  setActiveWorkspaceId: TypeStateSetter<string | null>;
+  setIsImportDialogOpen: TypeStateSetter<boolean>;
+  setIsLoadingWorkspaces: TypeStateSetter<boolean>;
+  setWorkspaceError: TypeStateSetter<string | null>;
   workspaceListRefreshKey: number;
   signOutActionRef: MutableRefObject<() => Promise<void>>;
 }

@@ -1,9 +1,9 @@
 "use client";
 
 import {
-  defaultSelectedTab,
-  selectedTabStorageKey,
-  selectedProjectStorageKey,
+  DEFAULT_SELECTED_TAB,
+  SELECTED_TAB_STORAGE_KEY,
+  SELECTED_PROJECT_STORAGE_KEY,
 } from "@/constants/app";
 import {
   GUEST_PROFILE_STORAGE_KEY,
@@ -102,8 +102,8 @@ export function useSignOutAction({
           GUEST_PROFILE_STORAGE_KEY,
           SESSION_BOOTSTRAP_COMPLETED_STORAGE_KEY,
           LOCAL_STORAGE_KEY,
-          selectedProjectStorageKey,
-          selectedTabStorageKey,
+          SELECTED_PROJECT_STORAGE_KEY,
+          SELECTED_TAB_STORAGE_KEY,
         ]) {
           window.localStorage.removeItem(storageKey);
         }
@@ -115,7 +115,7 @@ export function useSignOutAction({
       setActiveWorkspaceId(null);
       setStoreWorkspaceId(null);
       setSelectedProject(null);
-      setSelectedTab(defaultSelectedTab);
+      setSelectedTab(DEFAULT_SELECTED_TAB);
       setGuestProfile({ displayName: "" });
       closeEditProfile();
       resetAccountForm();

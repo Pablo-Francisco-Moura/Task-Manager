@@ -1,5 +1,4 @@
-const BASE62_ALPHABET =
-  "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
+import { BASE62_ALPHABET } from "@/constants/workspace";
 
 export function slugifyWorkspaceName(name: string) {
   const slug = name

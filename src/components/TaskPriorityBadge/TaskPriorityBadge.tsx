@@ -2,15 +2,7 @@ import { useTranslation } from "react-i18next";
 import { normalizeTaskPriority } from "@/utils/taskPriority";
 import type { TypeLocalTaskPriority } from "@/types/localData";
 import styles from "./TaskPriorityBadge.module.css";
-import PriorityHighIcon from "@mui/icons-material/PriorityHigh";
-import ArrowDownwardIcon from "@mui/icons-material/ArrowDownward";
-import HorizontalRuleIcon from "@mui/icons-material/HorizontalRule";
-
-const priorityIcons = {
-  low: ArrowDownwardIcon,
-  normal: HorizontalRuleIcon,
-  high: PriorityHighIcon,
-} satisfies Record<TypeLocalTaskPriority, typeof ArrowDownwardIcon>;
+import { TASK_PRIORITY_ICONS } from "@/constants";
 
 interface IProps {
   priority?: TypeLocalTaskPriority | null;
@@ -19,7 +11,7 @@ interface IProps {
 export function TaskPriorityBadge({ priority }: IProps) {
   const { t } = useTranslation();
   const normalizedPriority = normalizeTaskPriority(priority);
-  const PriorityIcon = priorityIcons[normalizedPriority];
+  const PriorityIcon = TASK_PRIORITY_ICONS[normalizedPriority];
 
   return (
     <span className={styles.badge} data-priority={normalizedPriority}>

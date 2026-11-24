@@ -1,8 +1,8 @@
 "use client";
 
 import {
-  selectedTabStorageKey,
-  selectedProjectStorageKey,
+  SELECTED_TAB_STORAGE_KEY,
+  SELECTED_PROJECT_STORAGE_KEY,
 } from "@/constants/app";
 import {
   DATABASE_HEALTH_POLL_INTERVAL_MS,
@@ -19,11 +19,11 @@ import { useEffect, useState } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrandIcon } from "@/components/BrandIcon/BrandIcon";
 
-type ProvidersProps = {
+interface IProps {
   children: React.ReactNode;
-};
+}
 
-export function Providers({ children }: ProvidersProps) {
+export function Providers({ children }: IProps) {
   const [queryClient] = useState(() => new QueryClient());
   const [isReady, setIsReady] = useState(false);
   const [isDatabaseReady, setIsDatabaseReady] = useState(false);
@@ -127,13 +127,13 @@ export function Providers({ children }: ProvidersProps) {
     };
 
     try {
-      const storedTab = window.localStorage.getItem(selectedTabStorageKey);
+      const storedTab = window.localStorage.getItem(SELECTED_TAB_STORAGE_KEY);
       if (storedTab === "project" || storedTab === "task") {
         useMainStore.getState().setSelectedTab(storedTab);
       }
 
       const storedProjectId = Number(
-        window.localStorage.getItem(selectedProjectStorageKey),
+        window.localStorage.getItem(SELECTED_PROJECT_STORAGE_KEY),
       );
       useProjectStore
         .getState()

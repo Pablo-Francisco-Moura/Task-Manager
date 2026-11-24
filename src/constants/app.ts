@@ -1,13 +1,13 @@
-export const metadataTitle = "Task Manager";
+export const APP_METADATA_TITLE = "Task Manager";
 
-export const defaultSelectedTab = "project";
+export const DEFAULT_SELECTED_TAB = "project";
 
-export const selectedTabStorageKey = "task-manager:selected-tab";
+export const SELECTED_TAB_STORAGE_KEY = "task-manager:selected-tab";
 
-export const selectedProjectStorageKey = "task-manager:selected-project-id";
+export const SELECTED_PROJECT_STORAGE_KEY = "task-manager:selected-project-id";
 
-export const themeStorageKey = "theme";
+export const THEME_STORAGE_KEY = "theme";
 
-export const colorSettingsStorageKey = "task-manager:color-settings";
+export const COLOR_SETTINGS_STORAGE_KEY = "task-manager:color-settings";
 
-export const languageStorageKey = "language";
+export const LANGUAGE_STORAGE_KEY = "language";

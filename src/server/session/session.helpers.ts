@@ -65,8 +65,6 @@ export function parsePassword(value: unknown): string | null {
   return value.length >= 6 ? value : null;
 }
 
-export const WORKSPACE_INVITE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
-
 export function setGuestCookie(
   context: Parameters<typeof setCookie>[0],
   token: string,

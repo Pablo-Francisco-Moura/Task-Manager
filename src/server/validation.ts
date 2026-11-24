@@ -1,5 +1,9 @@
 import { z } from "zod";
-import { MAX_DESCRIPTION_LENGTH, MAX_NAME_LENGTH } from "@/constants";
+import {
+  MAX_DESCRIPTION_LENGTH,
+  MAX_NAME_LENGTH,
+  OPEN_API_SCHEMA_OPTIONS,
+} from "@/constants/validation";
 import type { HonoRequest } from "hono";
 import type { TypeSharedSchema } from "@/types/validation";
 
@@ -51,26 +55,25 @@ export const taskReorderSchema = z.strictObject({
   }),
 });
 
-const openApiSchemaOptions = { target: "openapi-3.0" as const };
 export const projectCreateOpenApiSchema = z.toJSONSchema(
   projectCreateSchema,
-  openApiSchemaOptions,
+  OPEN_API_SCHEMA_OPTIONS,
 ) as unknown as TypeSharedSchema;
 export const projectUpdateOpenApiSchema = z.toJSONSchema(
   projectUpdateSchema,
-  openApiSchemaOptions,
+  OPEN_API_SCHEMA_OPTIONS,
 ) as unknown as TypeSharedSchema;
 export const taskCreateOpenApiSchema = z.toJSONSchema(
   taskCreateSchema,
-  openApiSchemaOptions,
+  OPEN_API_SCHEMA_OPTIONS,
 ) as unknown as TypeSharedSchema;
 export const taskUpdateOpenApiSchema = z.toJSONSchema(
   taskUpdateSchema,
-  openApiSchemaOptions,
+  OPEN_API_SCHEMA_OPTIONS,
 ) as unknown as TypeSharedSchema;
 export const taskReorderOpenApiSchema = z.toJSONSchema(
   taskReorderSchema,
-  openApiSchemaOptions,
+  OPEN_API_SCHEMA_OPTIONS,
 ) as unknown as TypeSharedSchema;
 
 export async function readJsonObject(

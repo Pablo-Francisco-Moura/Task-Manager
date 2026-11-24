@@ -4,7 +4,7 @@ import {
 } from "@/constants/session";
 import { prisma } from "@/lib/prisma";
 import { hashSessionToken } from "@/server/session/session";
-import { WORKSPACE_UUID_PATTERN } from "@/constants";
+import { WORKSPACE_UUID_PATTERN } from "@/constants/workspace";
 import type { TypeWorkspaceRouteResult } from "@/types";
 import { decodeWorkspacePublicId } from "@/utils/workspaceUrl";
 

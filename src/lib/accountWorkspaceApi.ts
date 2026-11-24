@@ -1,4 +1,7 @@
-import { ACCOUNT_SESSION_STORAGE_KEY } from "@/constants/session";
+import {
+  ACCOUNT_SESSION_EXPIRED_EVENT,
+  ACCOUNT_SESSION_STORAGE_KEY,
+} from "@/constants/session";
 import type {
   TypeLocalTask,
   TypeLocalProject,
@@ -6,8 +9,6 @@ import type {
   TypeSerializedProject,
   TypeSerializedProjectWithTasks,
 } from "@/types";
-
-export const ACCOUNT_SESSION_EXPIRED_EVENT = "account-session-expired";
 
 export class AccountWorkspaceRequestError extends Error {
   constructor(
@@ -19,6 +20,8 @@ export class AccountWorkspaceRequestError extends Error {
     this.name = "AccountWorkspaceRequestError";
   }
 }
+
+export { ACCOUNT_SESSION_EXPIRED_EVENT } from "@/constants/session";
 
 export function isAccountSessionExpired(error: unknown): boolean {
   return error instanceof AccountWorkspaceRequestError && error.status === 401;

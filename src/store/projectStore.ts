@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { selectedProjectStorageKey } from "@/constants/app";
+import { SELECTED_PROJECT_STORAGE_KEY } from "@/constants/app";
 import type { TypeLocalProject } from "@/types/localData";
 
 interface IProjectState {
@@ -31,11 +31,11 @@ export const useProjectStore = create<IProjectState>((set) => ({
       if (typeof window !== "undefined") {
         if (project) {
           window.localStorage.setItem(
-            selectedProjectStorageKey,
+            SELECTED_PROJECT_STORAGE_KEY,
             String(project.id),
           );
         } else {
-          window.localStorage.removeItem(selectedProjectStorageKey);
+          window.localStorage.removeItem(SELECTED_PROJECT_STORAGE_KEY);
         }
       }
     } catch {

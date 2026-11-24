@@ -118,6 +118,7 @@ model Workspace {
   workspaceInvites  WorkspaceInvite[]
   automations       WorkspaceAutomation[]
   emailIntegrations EmailIntegration[]
+  gmailOAuthStates  GmailOAuthState[]
 
   @@map("workspaces")
 }
@@ -206,6 +207,7 @@ model WorkspaceAutomation {
   emailIntegration EmailIntegration?
   createdTasks     Task[]                    @relation("TaskCreatorAutomation")
   activities       ProjectActivity[]         @relation("ActivityAutomationActor")
+  gmailOAuthStates GmailOAuthState[]
 
   @@unique([id, workspaceId])
   @@unique([workspaceId, kind])
@@ -356,6 +358,25 @@ model EmailIntegration {
   @@index([status, lastSyncSucceededAt])
   @@index([connectedByUserId])
   @@map("email_integrations")
+}
+
+model GmailOAuthState {
+  id                String    @id @default(uuid()) @db.Uuid
+  workspaceId       String    @db.Uuid
+  automationId      String    @db.Uuid
+  initiatedByUserId String    @db.Uuid
+  stateHash         String    @unique
+  redirectUri       String
+  expiresAt         DateTime
+  consumedAt        DateTime?
+  createdAt         DateTime  @default(now())
+
+  workspace  Workspace           @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  automation WorkspaceAutomation @relation(fields: [automationId, workspaceId], references: [id, workspaceId], onDelete: Cascade)
+
+  @@index([expiresAt])
+  @@index([workspaceId, initiatedByUserId])
+  @@map("gmail_oauth_states")
 }
 
 model GmailMonitorRule {

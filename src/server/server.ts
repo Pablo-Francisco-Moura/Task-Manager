@@ -3,6 +3,7 @@ import { taskRoutes } from "./task";
 import { healthRoutes } from "./health";
 import { projectRoutes } from "./project";
 import { requireWorkspaceSession, sessionRoutes } from "./session";
+import { gmailIntegrationRoutes } from "./integrations/gmail.routes";
 import type { TypeSessionEnv } from "./session";
 
 const protectedProjectRoutes = new Hono<TypeSessionEnv>()
@@ -15,6 +16,7 @@ const protectedTaskRoutes = new Hono<TypeSessionEnv>()
 
 const app = new Hono()
   .route("session", sessionRoutes)
+  .route("/", gmailIntegrationRoutes)
   .route("task", protectedTaskRoutes)
   .route("health", healthRoutes)
   .route("project", protectedProjectRoutes);

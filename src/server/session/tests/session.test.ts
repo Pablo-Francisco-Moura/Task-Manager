@@ -10,6 +10,11 @@ import { createHash } from "node:crypto";
 import { cleanDatabase } from "@/utils";
 import { decryptGmailToken } from "@/server/integrations/gmailCrypto";
 import { expect, test, describe, beforeEach, afterAll, vi } from "vitest";
+import type {
+  TypeAccountRegistrationResponse,
+  TypeGmailOAuthStartResponse,
+  TypeGmailRuleCreationResponse,
+} from "@/types";
 
 beforeEach(async () => {
   await cleanDatabase();
@@ -394,10 +399,8 @@ describe("Guest workspace session", () => {
       }),
     );
     const ownerCookie = cookieFrom(ownerResponse);
-    const ownerData = (await ownerResponse.json()) as {
-      workspaceId: string;
-      user: { id: string };
-    };
+    const ownerData =
+      (await ownerResponse.json()) as TypeAccountRegistrationResponse;
     const { workspaceId } = ownerData;
     const projectResponse = await POST(
       apiRequest("project", ownerCookie, {
@@ -558,6 +561,63 @@ describe("Guest workspace session", () => {
     expect(invalidProjectAutomationResponse.status).toBe(400);
   });
 
+  test("should protect the internal Gmail cron and skip inactive integrations", async () => {
+    process.env.GMAIL_SYNC_CRON_SECRET = "test-cron-secret";
+
+    const unauthorized = await POST(
+      apiRequest("internal/gmail/sync", undefined, {
+        method: "POST",
+      }),
+    );
+    expect(unauthorized.status).toBe(401);
+
+    const ownerResponse = await POST(
+      apiRequest("session/account", undefined, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          displayName: "Ana",
+          username: "ana",
+          password: "supersecret",
+          workspaceName: "Gmail Cron",
+        }),
+      }),
+    );
+    const ownerData =
+      (await ownerResponse.json()) as TypeAccountRegistrationResponse;
+    const automation = await prisma.workspaceAutomation.create({
+      data: {
+        workspaceId: ownerData.workspaceId,
+        kind: "gmail_assistant",
+        displayName: "Assistente Gmail",
+      },
+    });
+    await prisma.emailIntegration.create({
+      data: {
+        workspaceId: ownerData.workspaceId,
+        automationId: automation.id,
+        connectedByUserId: ownerData.user.id,
+        emailAddress: "paused@example.com",
+        status: "paused",
+        encryptedRefreshToken: "encrypted-placeholder",
+        tokenKeyVersion: 1,
+      },
+    });
+
+    const authorized = await POST(
+      apiRequest("internal/gmail/sync", undefined, {
+        method: "POST",
+        headers: { "x-gmail-cron-secret": "test-cron-secret" },
+      }),
+    );
+    expect(authorized.status).toBe(200);
+    expect(await authorized.json()).toMatchObject({
+      processed: 0,
+      imported: 0,
+      eligible: 0,
+    });
+  });
+
   test("should authorize Gmail once for an owner workspace automation", async () => {
     process.env.GOOGLE_GMAIL_CLIENT_ID = "test-client";
     process.env.GOOGLE_GMAIL_CLIENT_SECRET = "test-secret";
@@ -581,10 +641,8 @@ describe("Guest workspace session", () => {
       }),
     );
     const ownerCookie = cookieFrom(ownerResponse);
-    const ownerData = (await ownerResponse.json()) as {
-      workspaceId: string;
-      user: { id: string };
-    };
+    const ownerData =
+      (await ownerResponse.json()) as TypeAccountRegistrationResponse;
     const { workspaceId } = ownerData;
 
     const automation = await prisma.workspaceAutomation.create({
@@ -634,9 +692,8 @@ describe("Guest workspace session", () => {
       }),
     );
     expect(ownerStartResponse.status).toBe(200);
-    const started = (await ownerStartResponse.json()) as {
-      authorizationUrl: string;
-    };
+    const started =
+      (await ownerStartResponse.json()) as TypeGmailOAuthStartResponse;
     const authorizationUrl = new URL(started.authorizationUrl);
     const state = authorizationUrl.searchParams.get("state");
     expect(state).toBeTruthy();
@@ -743,9 +800,8 @@ describe("Guest workspace session", () => {
         }),
       );
       expect(createRuleResponse.status).toBe(201);
-      const createdRule = (await createRuleResponse.json()) as {
-        rule: { id: number };
-      };
+      const createdRule =
+        (await createRuleResponse.json()) as TypeGmailRuleCreationResponse;
       expect(createdRule.rule.id).toBeGreaterThan(0);
 
       const updateRuleResponse = await nextApiPatch(

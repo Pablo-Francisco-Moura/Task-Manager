@@ -31,7 +31,8 @@
     "mainLabel": "Navegação principal",
     "projects": "Projetos",
     "tasks": "Tarefas",
-    "members": "Membros"
+    "members": "Membros",
+    "gmail": "Gmail"
   },
   "app": {
     "title": "Gerenciamento de Projetos",
@@ -89,6 +90,38 @@
     "removeConfirm": "Remover {{name}} deste workspace? A conta e o workspace pessoal continuam existindo.",
     "memberRemoved": "Membro removido do workspace.",
     "removeError": "Não foi possível remover este membro."
+  },
+  "gmail": {
+    "title": "Automação Gmail",
+    "ownerOnly": "Somente owners podem configurar e revisar a integração Gmail.",
+    "notConnected": "Conecte uma conta Gmail para ativar a automação.",
+    "loadError": "Não foi possível carregar a integração Gmail.",
+    "loading": "Carregando Gmail...",
+    "status": "Status",
+    "lastSync": "Última sincronização",
+    "rules": "Regras",
+    "noRules": "Nenhuma regra configurada.",
+    "addRule": "Adicionar regra",
+    "enabled": "Ativa",
+    "disabled": "Inativa",
+    "category": "Categoria",
+    "project": "Projeto",
+    "keywords": "Palavras-chave",
+    "keywordsPlaceholder": "fatura, invoice, pagamento",
+    "ruleSaved": "Regra Gmail salva.",
+    "reviewQueue": "Fila de revisão",
+    "noMessages": "Nenhuma mensagem aguardando revisão.",
+    "noSubject": "Sem assunto",
+    "unknownSender": "Remetente desconhecido",
+    "review": "Revisar",
+    "reviewTitle": "Revisar mensagem Gmail",
+    "taskName": "Nome da tarefa",
+    "discard": "Descartar",
+    "confirm": "Confirmar e criar tarefa",
+    "reviewSaved": "Mensagem Gmail revisada.",
+    "sync": "Sincronizar agora",
+    "syncRequested": "Sincronização concluída.",
+    "syncError": "Não foi possível sincronizar o Gmail."
   },
   "theme": {
     "label": "Tema",

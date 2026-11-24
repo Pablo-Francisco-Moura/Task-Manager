@@ -11,6 +11,7 @@ export function TabBar() {
   const selectedTab = useMainStore((s) => s.selectedTab);
   const setSelectedTab = useMainStore((s) => s.setSelectedTab);
   const activeWorkspaceId = useProjectStore((state) => state.activeWorkspaceId);
+  const workspaceRole = useProjectStore((state) => state.workspaceRole);
 
   const { t } = useTranslation();
 
@@ -40,6 +41,13 @@ export function TabBar() {
           icon={<GroupsOutlinedIcon />}
           onClick={() => setSelectedTab("members")}
           selected={selectedTab === "members"}
+        />
+      ) : null}
+      {activeWorkspaceId && workspaceRole === "owner" ? (
+        <TabButton
+          label={t("navigation.gmail")}
+          onClick={() => setSelectedTab("gmail")}
+          selected={selectedTab === "gmail"}
         />
       ) : null}
     </nav>

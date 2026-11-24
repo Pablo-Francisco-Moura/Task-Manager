@@ -14,6 +14,7 @@ import { QUERY_KEYS } from "@/constants/queryKeys";
 import { MemberCard } from "./MemberCard";
 import { SearchField } from "@/components/SearchField";
 import { useTranslation } from "react-i18next";
+import type { TypeGmailOAuthStartResponse } from "@/types";
 import { useProjectStore } from "@/store/projectStore";
 import { useFeedbackStore } from "@/store/feedbackStore";
 import { WorkspaceInviteDialog } from "@/components/Notifications/WorkspaceInviteDialog";
@@ -125,7 +126,7 @@ export function MembersScreen() {
   const connectGmailMutation = useMutation({
     mutationFn: async () => {
       if (!activeWorkspaceId) return;
-      const response = await api.post<{ authorizationUrl: string }>(
+      const response = await api.post<TypeGmailOAuthStartResponse>(
         "/integrations/gmail/oauth/start",
         { workspaceId: activeWorkspaceId },
       );

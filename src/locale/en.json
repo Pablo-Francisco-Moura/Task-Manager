@@ -31,7 +31,8 @@
     "mainLabel": "Main navigation",
     "projects": "Projects",
     "tasks": "Tasks",
-    "members": "Members"
+    "members": "Members",
+    "gmail": "Gmail"
   },
   "app": {
     "title": "Project Management",
@@ -89,6 +90,38 @@
     "removeConfirm": "Remove {{name}} from this workspace? Their personal workspace and account will remain.",
     "memberRemoved": "Member removed from the workspace.",
     "removeError": "Could not remove this member."
+  },
+  "gmail": {
+    "title": "Gmail Automation",
+    "ownerOnly": "Only owners can configure and review the Gmail integration.",
+    "notConnected": "Connect a Gmail account to enable automation.",
+    "loadError": "Could not load the Gmail integration.",
+    "loading": "Loading Gmail...",
+    "status": "Status",
+    "lastSync": "Last sync",
+    "rules": "Rules",
+    "noRules": "No rules configured.",
+    "addRule": "Add rule",
+    "enabled": "Enabled",
+    "disabled": "Disabled",
+    "category": "Category",
+    "project": "Project",
+    "keywords": "Keywords",
+    "keywordsPlaceholder": "invoice, payment, bill",
+    "ruleSaved": "Gmail rule saved.",
+    "reviewQueue": "Review queue",
+    "noMessages": "No messages waiting for review.",
+    "noSubject": "No subject",
+    "unknownSender": "Unknown sender",
+    "review": "Review",
+    "reviewTitle": "Review Gmail message",
+    "taskName": "Task name",
+    "discard": "Discard",
+    "confirm": "Confirm and create task",
+    "reviewSaved": "Gmail message reviewed.",
+    "sync": "Sync now",
+    "syncRequested": "Synchronization completed.",
+    "syncError": "Could not synchronize Gmail."
   },
   "theme": {
     "label": "Theme",

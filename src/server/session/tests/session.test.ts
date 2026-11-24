@@ -8,7 +8,8 @@ import {
 import { prisma } from "@/lib/prisma";
 import { createHash } from "node:crypto";
 import { cleanDatabase } from "@/utils";
-import { expect, test, describe, beforeEach, afterAll } from "vitest";
+import { expect, test, describe, beforeEach, afterAll, vi } from "vitest";
+import { decryptGmailToken } from "@/server/integrations/gmailCrypto";
 
 beforeEach(async () => {
   await cleanDatabase();
@@ -545,6 +546,153 @@ describe("Guest workspace session", () => {
       ),
     );
     expect(invalidProjectAutomationResponse.status).toBe(400);
+  });
+
+  test("should authorize Gmail once for an owner workspace automation", async () => {
+    process.env.GOOGLE_GMAIL_CLIENT_ID = "test-client";
+    process.env.GOOGLE_GMAIL_CLIENT_SECRET = "test-secret";
+    process.env.GMAIL_OAUTH_REDIRECT_URI =
+      "http://localhost:3000/api/integrations/gmail/oauth/callback";
+    process.env.GMAIL_OAUTH_STATE_SECRET =
+      "test-oauth-state-secret-that-is-long-enough";
+    process.env.GMAIL_TOKEN_ENCRYPTION_KEY =
+      "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+
+    const ownerResponse = await POST(
+      apiRequest("session/account", undefined, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          displayName: "Ana",
+          username: "ana",
+          password: "supersecret",
+          workspaceName: "Gmail",
+        }),
+      }),
+    );
+    const ownerCookie = cookieFrom(ownerResponse);
+    const { workspaceId } = await ownerResponse.json();
+
+    const automation = await prisma.workspaceAutomation.create({
+      data: {
+        workspaceId,
+        kind: "gmail_assistant",
+        displayName: "Assistente Gmail",
+      },
+    });
+
+    const memberResponse = await POST(
+      apiRequest("session/account", undefined, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          displayName: "Bia",
+          username: "bia",
+          password: "supersecret",
+          workspaceName: "Bia",
+        }),
+      }),
+    );
+    const memberCookie = cookieFrom(memberResponse);
+    const memberAccount = await memberResponse.json();
+    await prisma.workspaceMember.create({
+      data: {
+        workspaceId,
+        userId: memberAccount.user.id,
+        role: "member",
+      },
+    });
+
+    const memberStartResponse = await POST(
+      apiRequest("integrations/gmail/oauth/start", memberCookie, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ workspaceId }),
+      }),
+    );
+    expect(memberStartResponse.status).toBe(403);
+
+    const ownerStartResponse = await POST(
+      apiRequest("integrations/gmail/oauth/start", ownerCookie, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ workspaceId }),
+      }),
+    );
+    expect(ownerStartResponse.status).toBe(200);
+    const started = (await ownerStartResponse.json()) as {
+      authorizationUrl: string;
+    };
+    const authorizationUrl = new URL(started.authorizationUrl);
+    const state = authorizationUrl.searchParams.get("state");
+    expect(state).toBeTruthy();
+    expect(authorizationUrl.searchParams.get("scope")).toContain(
+      "gmail.readonly",
+    );
+    expect(authorizationUrl.searchParams.get("access_type")).toBe("offline");
+
+    const pendingState = await prisma.gmailOAuthState.findFirst({
+      where: { workspaceId, automationId: automation.id, consumedAt: null },
+    });
+    expect(pendingState).not.toBeNull();
+
+    const fetchMock = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            refresh_token: "refresh-secret",
+            access_token: "access-secret",
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        ),
+      )
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ email: "Owner@Example.com" }), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        }),
+      );
+
+    try {
+      const callbackResponse = await nextApiGet(
+        apiRequest(
+          `integrations/gmail/oauth/callback?state=${encodeURIComponent(state!)}&code=test-code`,
+        ),
+      );
+      expect(callbackResponse.status).toBe(302);
+      expect(callbackResponse.headers.get("location")).toBe(
+        "/?gmail=connected",
+      );
+
+      const integration = await prisma.emailIntegration.findUnique({
+        where: {
+          automationId_workspaceId: {
+            automationId: automation.id,
+            workspaceId,
+          },
+        },
+      });
+      expect(integration).toMatchObject({
+        emailAddress: "owner@example.com",
+        status: "active",
+        tokenKeyVersion: 1,
+      });
+      expect(decryptGmailToken(integration!.encryptedRefreshToken!)).toBe(
+        "refresh-secret",
+      );
+
+      const replayResponse = await nextApiGet(
+        apiRequest(
+          `integrations/gmail/oauth/callback?state=${encodeURIComponent(state!)}&code=test-code`,
+        ),
+      );
+      expect(replayResponse.headers.get("location")).toBe(
+        "/?gmail=invalid_state",
+      );
+    } finally {
+      fetchMock.mockRestore();
+    }
   });
 
   test("should reject cross-workspace automation and Gmail references", async () => {

@@ -1,3 +1,3 @@
 import type { TypeLocalTask, TypeLocalTaskStatus } from "./localData";
 
-export type TasksByStatus = Record<TypeLocalTaskStatus, TypeLocalTask[]>;
+export type TypeTasksByStatus = Record<TypeLocalTaskStatus, TypeLocalTask[]>;

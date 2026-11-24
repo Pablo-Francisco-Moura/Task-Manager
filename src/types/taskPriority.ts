@@ -1,1 +1,1 @@
-export type TaskPriorityValue = "low" | "normal" | "high";
+export type TypeTaskPriorityValue = "low" | "normal" | "high";

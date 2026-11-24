@@ -122,6 +122,18 @@ export function MembersScreen() {
     onError: () => setMutationError(t("members.colorUpdateError")),
   });
 
+  const connectGmailMutation = useMutation({
+    mutationFn: async () => {
+      if (!activeWorkspaceId) return;
+      const response = await api.post<{ authorizationUrl: string }>(
+        "/integrations/gmail/oauth/start",
+        { workspaceId: activeWorkspaceId },
+      );
+      window.location.assign(response.data.authorizationUrl);
+    },
+    onError: () => setMutationError(t("members.gmailConnectError")),
+  });
+
   const normalizedSearch = search.trim().toLowerCase();
   const filteredMembers = (data?.members ?? []).filter((member) =>
     `${member.displayName} ${member.kind === "user" ? member.username ?? "" : ""} ${member.projects
@@ -234,6 +246,7 @@ export function MembersScreen() {
                 setMemberToColor(selectedMember);
               }}
               onManageProjects={openProjectDialog}
+              onConnectGmail={() => connectGmailMutation.mutate()}
               onRemove={(selectedMember) => {
                 setMutationError(null);
                 setMemberToRemove(selectedMember);

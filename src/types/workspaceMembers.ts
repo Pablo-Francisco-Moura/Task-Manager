@@ -40,6 +40,19 @@ export type TypeWorkspaceAutomationMember = {
   displayName: string;
   automationId: string;
   isCurrentUser: false;
+  gmailIntegration: {
+    id: number;
+    emailAddress: string;
+    status:
+      | "pending_setup"
+      | "active"
+      | "paused"
+      | "reauthorization_required"
+      | "reconciliation_required"
+      | "error"
+      | "disconnected";
+    disconnectedAt: string | null;
+  } | null;
 };
 
 export type TypeWorkspaceRosterMember =

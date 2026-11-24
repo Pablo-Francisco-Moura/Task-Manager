@@ -19,6 +19,7 @@ import AlternateEmailIcon from "@mui/icons-material/AlternateEmail";
 import PaletteOutlinedIcon from "@mui/icons-material/PaletteOutlined";
 import SmartToyOutlinedIcon from "@mui/icons-material/SmartToyOutlined";
 import FolderOpenOutlinedIcon from "@mui/icons-material/FolderOpenOutlined";
+import LinkOutlinedIcon from "@mui/icons-material/LinkOutlined";
 
 interface IProps {
   member: TypeWorkspaceMember | TypeWorkspaceAutomationMember;
@@ -28,6 +29,7 @@ interface IProps {
   onManageProjects: (
     member: TypeWorkspaceMember | TypeWorkspaceAutomationMember,
   ) => void;
+  onConnectGmail?: (member: TypeWorkspaceAutomationMember) => void;
 }
 
 export function MemberCard({
@@ -36,6 +38,7 @@ export function MemberCard({
   onRemove,
   onEditColor,
   onManageProjects,
+  onConnectGmail,
 }: IProps) {
   const { t, i18n } = useTranslation();
 
@@ -139,6 +142,13 @@ export function MemberCard({
               )}
             </Typography>
           </Stack>
+          {member.kind === "automation" ? (
+            <Typography variant="caption" color="text.secondary" sx={{ mt: 0.5 }}>
+              {member.gmailIntegration?.emailAddress
+                ? `${member.gmailIntegration.emailAddress} · ${member.gmailIntegration.status}`
+                : t("members.gmailNotConnected")}
+            </Typography>
+          ) : null}
           <Stack
             sx={{ mt: 1 }}
             spacing={0.75}
@@ -167,6 +177,16 @@ export function MemberCard({
         (member.kind === "automation" ||
           (member.kind === "user" && member.role === "member")) ? (
           <Stack direction="row" spacing={0.5} justifyContent="flex-end">
+            {member.kind === "automation" && onConnectGmail ? (
+              <Tooltip title={t("members.connectGmail")}>
+                <IconButton
+                  aria-label={`${t("members.connectGmail")}: ${member.displayName}`}
+                  onClick={() => onConnectGmail(member)}
+                >
+                  <LinkOutlinedIcon />
+                </IconButton>
+              </Tooltip>
+            ) : null}
             {member.kind === "user" ? (
               <Tooltip title={t("members.editChatColor")}>
                 <IconButton

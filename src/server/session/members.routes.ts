@@ -79,6 +79,14 @@ routes.get("/workspace/:workspaceId/members", async (context) => {
     prisma.workspaceAutomation.findMany({
       where: { workspaceId },
       include: {
+        emailIntegration: {
+          select: {
+            id: true,
+            emailAddress: true,
+            status: true,
+            disconnectedAt: true,
+          },
+        },
         projectMembers: {
           where: { project: { workspaceId } },
           select: {
@@ -149,7 +157,7 @@ routes.get("/workspace/:workspaceId/members", async (context) => {
           )
           .map(({ id, name }) => ({ id, name })),
       })),
-      ...visibleAutomations.map(({ id, displayName, createdAt, projectMembers }) => ({
+      ...visibleAutomations.map(({ id, displayName, createdAt, projectMembers, emailIntegration }) => ({
         kind: "automation" as const,
         automationId: id,
         colorIndex: 0 as const,
@@ -157,6 +165,7 @@ routes.get("/workspace/:workspaceId/members", async (context) => {
         displayName,
         role: "automation" as const,
         createdAt,
+        gmailIntegration: emailIntegration,
         projects: projectMembers
           .filter(({ projectId }) => accessibleProjectIds.has(projectId))
           .map(({ project }) => project),

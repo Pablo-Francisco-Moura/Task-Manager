@@ -803,6 +803,63 @@ describe("Guest workspace session", () => {
       const createdRule =
         (await createRuleResponse.json()) as TypeGmailRuleCreationResponse;
       expect(createdRule.rule.id).toBeGreaterThan(0);
+      expect(
+        await prisma.projectAutomationMember.findUnique({
+          where: {
+            projectId_automationId: {
+              projectId: ruleProject.id,
+              automationId: automation.id,
+            },
+          },
+        }),
+      ).not.toBeNull();
+
+      const createProjectRuleResponse = await POST(
+        apiRequest(`integrations/gmail/${integration!.id}/rules`, ownerCookie, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            workspaceId,
+            projectName: "Viagens",
+            categoryName: "Viagens",
+            keywords: ["viagem", "travel"],
+          }),
+        }),
+      );
+      expect(createProjectRuleResponse.status).toBe(201);
+      const createdProjectRule = await createProjectRuleResponse.json();
+      expect(createdProjectRule).toMatchObject({
+        rule: {
+          enabled: false,
+          categoryName: "Viagens",
+          project: { name: "Viagens" },
+        },
+      });
+      const createdCategoryProject = await prisma.project.findFirst({
+        where: { workspaceId, name: "Viagens" },
+      });
+      expect(createdCategoryProject).not.toBeNull();
+      if (!createdCategoryProject) {
+        throw new Error("Gmail category project was not created");
+      }
+      expect(
+        await prisma.projectAutomationMember.findUnique({
+          where: {
+            projectId_automationId: {
+              projectId: createdCategoryProject.id,
+              automationId: automation.id,
+            },
+          },
+        }),
+      ).not.toBeNull();
+      expect(
+        await prisma.projectActivity.findFirst({
+          where: {
+            projectId: createdCategoryProject.id,
+            type: "project_created",
+          },
+        }),
+      ).not.toBeNull();
 
       const updateRuleResponse = await nextApiPatch(
         apiRequest(
@@ -835,12 +892,16 @@ describe("Guest workspace session", () => {
       );
       expect(listRulesResponse.status).toBe(200);
       expect(await listRulesResponse.json()).toMatchObject({
-        rules: [
+        rules: expect.arrayContaining([
           expect.objectContaining({
             id: createdRule.rule.id,
             categoryName: "Financeiro",
           }),
-        ],
+          expect.objectContaining({
+            categoryName: "Viagens",
+            enabled: false,
+          }),
+        ]),
       });
 
       const deleteRuleResponse = await nextApiDelete(
@@ -914,6 +975,255 @@ describe("Guest workspace session", () => {
       expect(await discardResponse.json()).toMatchObject({
         messageId: reviewMessage.id,
         status: "discarded",
+      });
+
+      const threadRootMessage = await prisma.gmailMessage.create({
+        data: {
+          integrationId: integration!.id,
+          workspaceId,
+          gmailMessageId: "gmail-thread-root-message",
+          gmailThreadId: "gmail-linked-thread",
+          subject: "Entrevista agendada",
+          fromEmail: "recruiter@example.com",
+          status: "needs_review",
+          projectId: ruleProject.id,
+          projectWorkspaceId: workspaceId,
+        },
+      });
+      const confirmRootResponse = await POST(
+        apiRequest(
+          `integrations/gmail/messages/${threadRootMessage.id}/review`,
+          ownerCookie,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              workspaceId,
+              action: "confirm",
+              projectId: ruleProject.id,
+              name: "Preparar entrevista",
+            }),
+          },
+        ),
+      );
+      expect(confirmRootResponse.status).toBe(200);
+      const threadActivityResponse = await nextApiGet(
+        apiRequest(`project/${ruleProject.id}/activity`, ownerCookie),
+      );
+      expect(await threadActivityResponse.json()).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            type: "task_created",
+            actorName: "Assistente Gmail",
+            actorUsername: null,
+            approvedById: ownerData.user.id,
+          }),
+        ]),
+      );
+      const threadLink = await prisma.gmailThreadTaskLink.findUnique({
+        where: {
+          integrationId_gmailThreadId: {
+            integrationId: integration!.id,
+            gmailThreadId: "gmail-linked-thread",
+          },
+        },
+      });
+      expect(threadLink).not.toBeNull();
+      if (!threadLink) throw new Error("Gmail thread task link was not created");
+
+      fetchMock
+        .mockReset()
+        .mockResolvedValueOnce(
+          new Response(JSON.stringify({ access_token: "sync-access-secret" }), {
+            status: 200,
+            headers: { "Content-Type": "application/json" },
+          }),
+        )
+        .mockResolvedValueOnce(
+          new Response(JSON.stringify({ historyId: "101" }), {
+            status: 200,
+            headers: { "Content-Type": "application/json" },
+          }),
+        )
+        .mockResolvedValueOnce(
+          new Response(
+            JSON.stringify({
+              history: [
+                { messagesAdded: [{ message: { id: "gmail-thread-reply-message" } }] },
+              ],
+            }),
+            { status: 200, headers: { "Content-Type": "application/json" } },
+          ),
+        )
+        .mockResolvedValueOnce(
+          new Response(
+            JSON.stringify({
+              id: "gmail-thread-reply-message",
+              threadId: "gmail-linked-thread",
+              internalDate: "1764000000000",
+              labelIds: ["INBOX"],
+              payload: {
+                headers: [
+                  { name: "From", value: "Recruiter <recruiter@example.com>" },
+                  { name: "Subject", value: "Re: Entrevista agendada" },
+                ],
+              },
+            }),
+            { status: 200, headers: { "Content-Type": "application/json" } },
+          ),
+        );
+      const threadSyncResponse = await POST(
+        apiRequest(`integrations/gmail/${integration!.id}/sync`, ownerCookie, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ workspaceId }),
+        }),
+      );
+      expect(threadSyncResponse.status).toBe(200);
+      expect(await threadSyncResponse.json()).toMatchObject({
+        importedCount: 1,
+        reviewedCount: 1,
+      });
+      const threadReplyMessage = await prisma.gmailMessage.findUniqueOrThrow({
+        where: {
+          integrationId_gmailMessageId: {
+            integrationId: integration!.id,
+            gmailMessageId: "gmail-thread-reply-message",
+          },
+        },
+      });
+      expect(threadReplyMessage).toMatchObject({
+        status: "needs_review",
+        projectId: ruleProject.id,
+        suggestedTaskId: threadLink.taskId,
+        suggestedTaskProjectId: ruleProject.id,
+      });
+      const threadReplyList = await nextApiGet(
+        apiRequest(
+          `integrations/gmail/${integration!.id}/messages?workspaceId=${workspaceId}&status=needs_review`,
+          ownerCookie,
+        ),
+      );
+      expect(await threadReplyList.json()).toMatchObject({
+        messages: expect.arrayContaining([
+          expect.objectContaining({
+            id: threadReplyMessage.id,
+            suggestedTask: {
+              id: threadLink.taskId,
+              name: "Preparar entrevista",
+            },
+          }),
+        ]),
+      });
+      const confirmReplyResponse = await POST(
+        apiRequest(
+          `integrations/gmail/messages/${threadReplyMessage.id}/review`,
+          ownerCookie,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ workspaceId, action: "confirm" }),
+          },
+        ),
+      );
+      expect(confirmReplyResponse.status).toBe(200);
+      expect(
+        await prisma.gmailMessage.findUnique({
+          where: {
+            id_integrationId: {
+              id: threadReplyMessage.id,
+              integrationId: integration!.id,
+            },
+          },
+          select: { taskId: true },
+        }),
+      ).toMatchObject({ taskId: threadLink.taskId });
+      expect(
+        await prisma.projectActivity.count({
+          where: {
+            projectId: ruleProject.id,
+            taskId: threadLink.taskId,
+            type: "task_updated",
+          },
+        }),
+      ).toBe(1);
+
+      process.env.GMAIL_SYNC_CRON_SECRET = "test-cron-secret";
+      fetchMock
+        .mockReset()
+        .mockResolvedValueOnce(
+          new Response(JSON.stringify({ access_token: "cron-access-secret" }), {
+            status: 200,
+            headers: { "Content-Type": "application/json" },
+          }),
+        )
+        .mockResolvedValueOnce(
+          new Response(JSON.stringify({ historyId: "102" }), {
+            status: 200,
+            headers: { "Content-Type": "application/json" },
+          }),
+        )
+        .mockResolvedValueOnce(
+          new Response(
+            JSON.stringify({
+              history: [
+                {
+                  messagesAdded: [
+                    { message: { id: "gmail-thread-cron-reply-message" } },
+                  ],
+                },
+              ],
+            }),
+            { status: 200, headers: { "Content-Type": "application/json" } },
+          ),
+        )
+        .mockResolvedValueOnce(
+          new Response(
+            JSON.stringify({
+              id: "gmail-thread-cron-reply-message",
+              threadId: "gmail-linked-thread",
+              internalDate: "1764000000000",
+              labelIds: ["INBOX"],
+              payload: {
+                headers: [
+                  { name: "From", value: "Recruiter <recruiter@example.com>" },
+                  { name: "Subject", value: "Re: Entrevista agendada" },
+                ],
+              },
+            }),
+            { status: 200, headers: { "Content-Type": "application/json" } },
+          ),
+        );
+      const cronSyncResponse = await POST(
+        apiRequest("internal/gmail/sync", undefined, {
+          method: "POST",
+          headers: { "x-gmail-cron-secret": "test-cron-secret" },
+        }),
+      );
+      expect(cronSyncResponse.status).toBe(200);
+      expect(await cronSyncResponse.json()).toMatchObject({
+        processed: 1,
+        imported: 1,
+        eligible: 1,
+      });
+      expect(
+        await prisma.gmailMessage.findUnique({
+          where: {
+            integrationId_gmailMessageId: {
+              integrationId: integration!.id,
+              gmailMessageId: "gmail-thread-cron-reply-message",
+            },
+          },
+          select: {
+            status: true,
+            suggestedTaskId: true,
+            suggestedTaskProjectId: true,
+          },
+        }),
+      ).toMatchObject({
+        status: "needs_review",
+        suggestedTaskId: threadLink.taskId,
+        suggestedTaskProjectId: ruleProject.id,
       });
 
       const disconnectResponse = await nextApiDelete(

@@ -61,7 +61,10 @@ routes.get("/activity/notifications", async (c) => {
     },
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     take: 100,
-    include: { actor: { select: { username: true } } },
+    include: {
+      actor: { select: { username: true } },
+      automationActor: { select: { displayName: true } },
+    },
   });
 
   return c.json(
@@ -71,8 +74,10 @@ routes.get("/activity/notifications", async (c) => {
       projectName: projectNames.get(activity.projectId) ?? "",
       actorId: activity.actorId,
       actorColorIndex: actorColorIndices.get(activity.actorId) ?? null,
-      actorName: activity.actorName,
-      actorUsername: activity.actor.username,
+      actorName: activity.automationActor?.displayName ?? activity.actorName,
+      actorUsername: activity.automationActor
+        ? null
+        : activity.actor.username,
       type: activity.type,
       content: activity.content,
       taskName: activity.taskName,
@@ -114,6 +119,7 @@ routes.get("/:projectId/activity", async (c) => {
     take: 100,
     include: {
       actor: { select: { username: true } },
+      automationActor: { select: { displayName: true } },
       task: true,
     },
   });
@@ -121,10 +127,13 @@ routes.get("/:projectId/activity", async (c) => {
     activities
       .filter((activity) => activity.type !== "comment" || !activity.isDeleted)
       .reverse()
-      .map(({ actor, task, ...activity }) => ({
+      .map(({ actor, task, automationActor, ...activity }) => ({
         ...activity,
-        actorUsername: actor.username,
-        actorColorIndex: actorColorIndices.get(activity.actorId) ?? null,
+        actorName: automationActor?.displayName ?? activity.actorName,
+        actorUsername: automationActor ? null : actor.username,
+        actorColorIndex: automationActor
+          ? null
+          : actorColorIndices.get(activity.actorId) ?? null,
         isOwn: activity.actorId === userId,
         task: task
           ? {

@@ -9,6 +9,7 @@ import {
 import { getCookie } from "hono/cookie";
 import { randomBytes } from "node:crypto";
 import { prisma } from "@/lib/prisma";
+import { GMAIL_MESSAGE_WEB_URL } from "@/constants/gmail";
 import { ACCOUNT_SESSION_COOKIE_NAME } from "@/constants/session";
 import { getAccountSessionByToken } from "@/server/session/session.helpers";
 import { createProjectActivity } from "@/server/task/taskActivity";
@@ -371,7 +372,7 @@ async function getOwnedIntegration(
     };
   }
   const authorization = await requireOwner(context, workspaceId);
-  if ("error" in authorization) return authorization;
+  if (!("accountSession" in authorization)) return authorization;
   const integration = await prisma.emailIntegration.findUnique({
     where: { id_workspaceId: { id: integrationId, workspaceId } },
   });
@@ -387,7 +388,7 @@ routes.get("/integrations/gmail/:integrationId/rules", async (context) => {
     return context.json({ error: "Invalid workspace id" }, 400);
   }
   const result = await getOwnedIntegration(context, workspaceId, integrationId);
-  if ("error" in result) {
+  if (!("integration" in result)) {
     return context.json({ error: result.error }, result.status);
   }
   const rules = await prisma.gmailMonitorRule.findMany({
@@ -412,55 +413,138 @@ routes.post("/integrations/gmail/:integrationId/rules", async (context) => {
     resolvedWorkspaceId,
     integrationId,
   );
-  if ("error" in result) {
+  if (!("integration" in result)) {
     return context.json({ error: result.error }, result.status);
   }
+  const { accountSession, integration } = result;
+  if (!accountSession || !integration) {
+    return context.json(
+      { error: "Gmail integration authorization failed" },
+      500,
+    );
+  }
   const categoryName = parseRuleText(body.categoryName);
-  const projectId =
+  const requestedProjectId =
     typeof body.projectId === "number" &&
     Number.isInteger(body.projectId) &&
     body.projectId > 0
       ? body.projectId
       : null;
+  const requestedProjectName =
+    body.projectName === undefined ? null : parseRuleText(body.projectName);
+  const projectIdProvided = body.projectId !== undefined;
+  const projectNameProvided = body.projectName !== undefined;
   const keywords = parseRuleStringArray(body.keywords ?? []);
   const senderAddresses = parseRuleStringArray(body.senderAddresses ?? []);
   const senderDomains = parseRuleStringArray(body.senderDomains ?? []);
   if (
     !categoryName ||
-    !projectId ||
+    projectIdProvided === projectNameProvided ||
+    (projectIdProvided && requestedProjectId === null) ||
+    (projectNameProvided && requestedProjectName === null) ||
     !keywords ||
     !senderAddresses ||
     !senderDomains
   ) {
     return context.json({ error: "Invalid Gmail rule" }, 400);
   }
-  const project = await prisma.project.findUnique({
-    where: {
-      id_workspaceId: { id: projectId, workspaceId: resolvedWorkspaceId },
-    },
-  });
-  if (!project) {
+  const existingProject = requestedProjectId
+    ? await prisma.project.findUnique({
+        where: {
+          id_workspaceId: {
+            id: requestedProjectId,
+            workspaceId: resolvedWorkspaceId,
+          },
+        },
+      })
+    : null;
+  if (requestedProjectId && !existingProject) {
     return context.json({ error: "Project not found" }, 404);
   }
   try {
-    const rule = await prisma.gmailMonitorRule.create({
-      data: {
-        integrationId,
-        projectId,
-        workspaceId: resolvedWorkspaceId,
-        categoryName,
-        keywords,
-        senderAddresses,
-        senderDomains,
-        enabled: body.enabled === true,
-        includeInbox: body.includeInbox !== false,
-        includeSpam: body.includeSpam !== false,
-      },
-      include: { project: { select: { id: true, name: true } } },
+    const rule = await prisma.$transaction(async (transaction) => {
+      const project =
+        requestedProjectName !== null
+          ? await transaction.project.create({
+              data: {
+                name: requestedProjectName,
+                workspaceId: resolvedWorkspaceId,
+                createdById: accountSession.userId,
+              },
+            })
+          : existingProject;
+      if (!project) {
+        throw new Error("Gmail rule project not found");
+      }
+
+      if (requestedProjectName !== null) {
+        const activity = await createProjectActivity(transaction, {
+          projectId: project.id,
+          actorId: accountSession.userId,
+          type: "project_created",
+          details: {
+            projectName: project.name,
+            projectDescription: project.description,
+          },
+        });
+        const workspaceOwners = await transaction.workspaceMember.findMany({
+          where: { workspaceId: resolvedWorkspaceId, role: "owner" },
+          select: { userId: true },
+        });
+        if (workspaceOwners.length) {
+          await transaction.projectActivityReadState.createMany({
+            data: workspaceOwners.map(({ userId }) => ({
+              projectId: project.id,
+              userId,
+              lastSeenActivityId: activity.id,
+            })),
+            skipDuplicates: true,
+          });
+        }
+      }
+
+      await transaction.projectAutomationMember.upsert({
+        where: {
+          projectId_automationId: {
+            projectId: project.id,
+            automationId: integration.automationId,
+          },
+        },
+        create: {
+          projectId: project.id,
+          automationId: integration.automationId,
+          workspaceId: resolvedWorkspaceId,
+        },
+        update: {},
+      });
+
+      return transaction.gmailMonitorRule.create({
+        data: {
+          integrationId,
+          projectId: project.id,
+          workspaceId: resolvedWorkspaceId,
+          categoryName,
+          keywords,
+          senderAddresses,
+          senderDomains,
+          enabled: body.enabled === true,
+          includeInbox: body.includeInbox !== false,
+          includeSpam: body.includeSpam !== false,
+        },
+        include: { project: { select: { id: true, name: true } } },
+      });
     });
     return context.json({ rule }, 201);
-  } catch {
-    return context.json({ error: "Gmail rule already exists" }, 409);
+  } catch (error) {
+    if (
+      typeof error === "object" &&
+      error !== null &&
+      "code" in error &&
+      error.code === "P2002"
+    ) {
+      return context.json({ error: "Gmail rule already exists" }, 409);
+    }
+    throw error;
   }
 });
 
@@ -480,7 +564,7 @@ routes.patch(
       workspaceId,
       integrationId,
     );
-    if ("error" in result) {
+    if (!("integration" in result)) {
       return context.json({ error: result.error }, result.status);
     }
     const existing = await prisma.gmailMonitorRule.findUnique({
@@ -754,6 +838,15 @@ routes.post("/integrations/gmail/:integrationId/sync", async (context) => {
         matchedRule = null;
       }
 
+      const threadLink = await prisma.gmailThreadTaskLink.findUnique({
+        where: {
+          integrationId_gmailThreadId: {
+            integrationId,
+            gmailThreadId: message.threadId,
+          },
+        },
+      });
+      const projectId = threadLink?.projectId ?? matchedRule?.projectId ?? null;
       const upserted = await prisma.gmailMessage.upsert({
         where: {
           integrationId_gmailMessageId: {
@@ -772,11 +865,15 @@ routes.post("/integrations/gmail/:integrationId/sync", async (context) => {
           fromEmail,
           subject,
           labelIds: message.labelIds ?? [],
-          status: matchedRule ? "needs_review" : "unmatched",
+          status: threadLink || matchedRule ? "needs_review" : "unmatched",
           matchedRuleId: matchedRule?.id ?? null,
           matchedRuleIntegrationId: matchedRule ? integrationId : null,
-          projectId: matchedRule?.projectId ?? null,
-          projectWorkspaceId: matchedRule ? workspaceId : null,
+          projectId,
+          projectWorkspaceId: projectId ? workspaceId : null,
+          suggestedTaskId: threadLink?.taskId ?? null,
+          suggestedTaskProjectId: threadLink?.taskId
+            ? threadLink.projectId
+            : null,
         },
         update: {},
       });
@@ -933,6 +1030,16 @@ routes.post("/internal/gmail/sync", async (context) => {
               );
             return matchesAddress && matchesDomain && matchesKeyword;
           }) ?? null;
+        const threadLink = await prisma.gmailThreadTaskLink.findUnique({
+          where: {
+            integrationId_gmailThreadId: {
+              integrationId: integration.id,
+              gmailThreadId: message.threadId,
+            },
+          },
+        });
+        const projectId =
+          threadLink?.projectId ?? matchedRule?.projectId ?? null;
         await prisma.gmailMessage.upsert({
           where: {
             integrationId_gmailMessageId: {
@@ -951,11 +1058,15 @@ routes.post("/internal/gmail/sync", async (context) => {
             fromEmail,
             subject,
             labelIds: message.labelIds ?? [],
-            status: matchedRule ? "needs_review" : "unmatched",
+            status: threadLink || matchedRule ? "needs_review" : "unmatched",
             matchedRuleId: matchedRule?.id ?? null,
             matchedRuleIntegrationId: matchedRule ? integration.id : null,
-            projectId: matchedRule?.projectId ?? null,
-            projectWorkspaceId: matchedRule ? integration.workspaceId : null,
+            projectId,
+            projectWorkspaceId: projectId ? integration.workspaceId : null,
+            suggestedTaskId: threadLink?.taskId ?? null,
+            suggestedTaskProjectId: threadLink?.taskId
+              ? threadLink.projectId
+              : null,
           },
           update: {},
         });
@@ -1023,6 +1134,7 @@ routes.get("/integrations/gmail/:integrationId/messages", async (context) => {
       project: { select: { id: true, name: true } },
       matchedRule: { select: { id: true, categoryName: true } },
       task: { select: { id: true, name: true } },
+      suggestedTask: { select: { id: true, name: true } },
     },
     orderBy: [{ discoveredAt: "desc" }, { id: "desc" }],
     take: 100,
@@ -1078,6 +1190,16 @@ routes.post(
     if (body.action !== "confirm") {
       return context.json({ error: "Invalid review action" }, 400);
     }
+    const hasRequestedTaskId = body.taskId !== undefined;
+    const requestedTaskId =
+      typeof body.taskId === "number" &&
+      Number.isInteger(body.taskId) &&
+      body.taskId > 0
+        ? body.taskId
+        : null;
+    if (hasRequestedTaskId && requestedTaskId === null) {
+      return context.json({ error: "Invalid task id" }, 400);
+    }
 
     const projectId =
       typeof body.projectId === "number" &&
@@ -1111,12 +1233,7 @@ routes.post(
 
     try {
       await prisma.$transaction(async (transaction) => {
-        let taskId =
-          typeof body.taskId === "number" &&
-          Number.isInteger(body.taskId) &&
-          body.taskId > 0
-            ? body.taskId
-            : null;
+        let taskId = requestedTaskId ?? message.suggestedTaskId;
         if (taskId) {
           const existingTask = await transaction.task.findUnique({
             where: { id_projectId: { id: taskId, projectId } },
@@ -1124,6 +1241,30 @@ routes.post(
           if (!existingTask) {
             throw new Error("Suggested task not found");
           }
+          const activity = await createProjectActivity(transaction, {
+            projectId,
+            taskId: existingTask.id,
+            actorId: authorization.accountSession.userId,
+            type: "task_updated",
+            taskName: existingTask.name,
+            details: {
+              fromEmail: message.fromEmail,
+              subject: message.subject,
+              internalDate: message.internalDate?.toISOString() ?? null,
+              gmailMessageId: message.gmailMessageId,
+              gmailThreadId: message.gmailThreadId,
+              gmailUrl: `${GMAIL_MESSAGE_WEB_URL}${encodeURIComponent(message.gmailMessageId)}`,
+              approvedById: authorization.accountSession.userId,
+            },
+          });
+          await transaction.projectActivity.update({
+            where: { id: activity.id },
+            data: {
+              automationActorId: message.integration.automationId,
+              automationActorProjectId: projectId,
+              approvedById: authorization.accountSession.userId,
+            },
+          });
         } else {
           const taskName =
             typeof body.name === "string" && body.name.trim()
@@ -1148,8 +1289,10 @@ routes.post(
             details: {
               fromEmail: message.fromEmail,
               subject: message.subject,
+              internalDate: message.internalDate?.toISOString() ?? null,
               gmailMessageId: message.gmailMessageId,
               gmailThreadId: message.gmailThreadId,
+              gmailUrl: `${GMAIL_MESSAGE_WEB_URL}${encodeURIComponent(message.gmailMessageId)}`,
               approvedById: authorization.accountSession.userId,
             },
           });
@@ -1159,6 +1302,38 @@ routes.post(
               automationActorId: message.integration.automationId,
               automationActorProjectId: projectId,
               approvedById: authorization.accountSession.userId,
+            },
+          });
+        }
+
+        if (!taskId) {
+          throw new Error("Gmail task could not be resolved");
+        }
+        const existingThreadLink =
+          await transaction.gmailThreadTaskLink.findUnique({
+            where: {
+              integrationId_gmailThreadId: {
+                integrationId: message.integrationId,
+                gmailThreadId: message.gmailThreadId,
+              },
+            },
+          });
+        if (
+          existingThreadLink &&
+          (existingThreadLink.projectId !== projectId ||
+            existingThreadLink.taskId !== taskId)
+        ) {
+          throw new Error("Gmail thread is already linked to another task");
+        }
+        if (!existingThreadLink) {
+          await transaction.gmailThreadTaskLink.create({
+            data: {
+              integrationId: message.integrationId,
+              workspaceId,
+              gmailThreadId: message.gmailThreadId,
+              projectId,
+              taskId,
+              linkedByUserId: authorization.accountSession.userId,
             },
           });
         }

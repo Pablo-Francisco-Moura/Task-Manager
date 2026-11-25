@@ -9,6 +9,12 @@ export type TypeGmailIntegrationStatus =
   | "error"
   | "disconnected";
 
+export type TypeGmailCategoryPreset = {
+  id: string;
+  translationKey: string;
+  defaultKeywords: readonly string[];
+};
+
 export type TypeGmailIntegration = {
   id: number;
   emailAddress: string;
@@ -55,6 +61,7 @@ export type TypeGmailMessage = {
   project: { id: number; name: string } | null;
   matchedRule: { id: number; categoryName: string } | null;
   task: { id: number; name: string } | null;
+  suggestedTask: { id: number; name: string } | null;
 };
 
 export type TypeGmailStatusResponse = {

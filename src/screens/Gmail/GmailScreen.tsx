@@ -9,6 +9,8 @@ import {
   Dialog,
   Checkbox,
   MenuItem,
+  Radio,
+  RadioGroup,
   TextField,
   Typography,
   DialogTitle,
@@ -21,6 +23,11 @@ import AddOutlinedIcon from "@mui/icons-material/AddOutlined";
 import SyncOutlinedIcon from "@mui/icons-material/SyncOutlined";
 import { api } from "@/lib/axios";
 import { useState } from "react";
+import {
+  GMAIL_CATEGORY_PRESETS,
+  GMAIL_CUSTOM_CATEGORY_ID,
+  GMAIL_MESSAGE_WEB_URL,
+} from "@/constants/gmail";
 import { QUERY_KEYS } from "@/constants/queryKeys";
 import { useTranslation } from "react-i18next";
 import { useProjectStore } from "@/store/projectStore";
@@ -44,10 +51,15 @@ export function GmailScreen() {
   const [reviewMessage, setReviewMessage] = useState<TypeGmailMessage | null>(
     null,
   );
+  const [ruleCategoryId, setRuleCategoryId] = useState(
+    GMAIL_CATEGORY_PRESETS[0].id,
+  );
   const [ruleName, setRuleName] = useState("");
   const [ruleProjectId, setRuleProjectId] = useState("");
+  const [createProject, setCreateProject] = useState(false);
+  const [newProjectName, setNewProjectName] = useState("");
   const [ruleKeywords, setRuleKeywords] = useState("");
-  const [ruleEnabled, setRuleEnabled] = useState(true);
+  const [ruleEnabled, setRuleEnabled] = useState(false);
   const [reviewProjectId, setReviewProjectId] = useState("");
   const [reviewName, setReviewName] = useState("");
 
@@ -76,6 +88,12 @@ export function GmailScreen() {
   });
 
   const integrationId = statusQuery.data?.integration?.id;
+  const selectedCategory = GMAIL_CATEGORY_PRESETS.find(
+    ({ id }) => id === ruleCategoryId,
+  );
+  const categoryName = selectedCategory
+    ? t(selectedCategory.translationKey)
+    : ruleName.trim();
 
   const rulesQuery = useQuery({
     queryKey: [...queryKey, "rules"],
@@ -119,11 +137,20 @@ export function GmailScreen() {
 
   const ruleMutation = useMutation({
     mutationFn: async () => {
-      if (!activeWorkspaceId || !integrationId || !ruleProjectId) return;
+      if (
+        !activeWorkspaceId ||
+        !integrationId ||
+        (createProject ? !newProjectName.trim() : !ruleProjectId) ||
+        !categoryName
+      ) {
+        return;
+      }
       await api.post(`/integrations/gmail/${integrationId}/rules`, {
         workspaceId: activeWorkspaceId,
-        projectId: Number(ruleProjectId),
-        categoryName: ruleName,
+        ...(createProject
+          ? { projectName: newProjectName.trim() }
+          : { projectId: Number(ruleProjectId) }),
+        categoryName,
         keywords: ruleKeywords
           .split(",")
           .map((item) => item.trim())
@@ -137,12 +164,19 @@ export function GmailScreen() {
     },
     onSuccess: async () => {
       setRuleDialogOpen(false);
+      setRuleCategoryId(GMAIL_CATEGORY_PRESETS[0].id);
       setRuleName("");
       setRuleProjectId("");
+      setCreateProject(false);
+      setNewProjectName("");
       setRuleKeywords("");
       await invalidateGmail();
+      await queryClient.invalidateQueries({
+        queryKey: [QUERY_KEYS.MEMBERS, activeWorkspaceId],
+      });
       showFeedback(t("gmail.ruleSaved"));
     },
+    onError: () => showFeedback(t("gmail.ruleSaveError")),
   });
 
   const reviewMutation = useMutation({
@@ -154,6 +188,7 @@ export function GmailScreen() {
           workspaceId: activeWorkspaceId,
           action,
           projectId: reviewProjectId ? Number(reviewProjectId) : undefined,
+          taskId: reviewMessage.suggestedTask?.id,
           name: reviewName || undefined,
         },
       );
@@ -165,6 +200,7 @@ export function GmailScreen() {
       await invalidateGmail();
       showFeedback(t("gmail.reviewSaved"));
     },
+    onError: () => showFeedback(t("gmail.reviewError")),
   });
 
   const openReview = (message: TypeGmailMessage) => {
@@ -178,6 +214,19 @@ export function GmailScreen() {
       ),
     );
     setReviewName(message.subject ?? "");
+  };
+
+  const openRuleDialog = () => {
+    const firstCategory = GMAIL_CATEGORY_PRESETS[0];
+    const firstProject = projectsQuery.data?.[0];
+    setRuleCategoryId(firstCategory.id);
+    setRuleName("");
+    setRuleProjectId(firstProject ? String(firstProject.id) : "");
+    setCreateProject(!firstProject);
+    setNewProjectName(t(firstCategory.translationKey));
+    setRuleKeywords(firstCategory.defaultKeywords.join(", "));
+    setRuleEnabled(false);
+    setRuleDialogOpen(true);
   };
 
   if (workspaceRole !== "owner") {
@@ -205,7 +254,7 @@ export function GmailScreen() {
             <Button
               variant="outlined"
               startIcon={<AddOutlinedIcon />}
-              onClick={() => setRuleDialogOpen(true)}
+              onClick={openRuleDialog}
             >
               {t("gmail.addRule")}
             </Button>
@@ -330,7 +379,28 @@ export function GmailScreen() {
                       <Typography variant="caption" color="text.secondary">
                         {message.fromEmail || t("gmail.unknownSender")}
                       </Typography>
+                      {message.internalDate ? (
+                        <Typography
+                          variant="caption"
+                          color="text.secondary"
+                          display="block"
+                        >
+                          {new Intl.DateTimeFormat(i18n.language, {
+                            dateStyle: "medium",
+                            timeStyle: "short",
+                          }).format(new Date(message.internalDate))}
+                        </Typography>
+                      ) : null}
                       <Stack direction="row" spacing={1} sx={{ mt: 1 }}>
+                        <Button
+                          size="small"
+                          component="a"
+                          href={`${GMAIL_MESSAGE_WEB_URL}${encodeURIComponent(message.gmailMessageId)}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          {t("gmail.openInGmail")}
+                        </Button>
                         <Button
                           size="small"
                           variant="contained"
@@ -363,24 +433,87 @@ export function GmailScreen() {
         <DialogContent dividers>
           <Stack spacing={2} sx={{ pt: 1 }}>
             <TextField
-              label={t("gmail.category")}
-              value={ruleName}
-              onChange={(event) => setRuleName(event.target.value)}
-              fullWidth
-            />
-            <TextField
               select
-              label={t("gmail.project")}
-              value={ruleProjectId}
-              onChange={(event) => setRuleProjectId(event.target.value)}
+              label={t("gmail.categoryPreset")}
+              value={ruleCategoryId}
+              onChange={(event) => {
+                const nextCategoryId = event.target.value;
+                const preset = GMAIL_CATEGORY_PRESETS.find(
+                  ({ id }) => id === nextCategoryId,
+                );
+                setRuleCategoryId(nextCategoryId);
+                setRuleKeywords(preset?.defaultKeywords.join(", ") ?? "");
+                if (!preset) setRuleName("");
+                setNewProjectName(preset ? t(preset.translationKey) : "");
+              }}
               fullWidth
             >
-              {(projectsQuery.data ?? []).map((project) => (
-                <MenuItem key={project.id} value={project.id}>
-                  {project.name}
+              {GMAIL_CATEGORY_PRESETS.map((category) => (
+                <MenuItem key={category.id} value={category.id}>
+                  {t(category.translationKey)}
                 </MenuItem>
               ))}
+              <MenuItem value={GMAIL_CUSTOM_CATEGORY_ID}>
+                {t("gmail.customCategory")}
+              </MenuItem>
             </TextField>
+            {ruleCategoryId === GMAIL_CUSTOM_CATEGORY_ID ? (
+              <TextField
+                label={t("gmail.category")}
+                value={ruleName}
+                onChange={(event) => setRuleName(event.target.value)}
+                fullWidth
+              />
+            ) : null}
+            <Box>
+              <Typography variant="subtitle2" sx={{ mb: 0.5 }}>
+                {t("gmail.projectChoice")}
+              </Typography>
+              <RadioGroup
+                value={createProject ? "new" : "existing"}
+                onChange={(event) => {
+                  const shouldCreate = event.target.value === "new";
+                  setCreateProject(shouldCreate);
+                  if (shouldCreate && !newProjectName.trim()) {
+                    setNewProjectName(categoryName);
+                  }
+                }}
+              >
+                <FormControlLabel
+                  value="existing"
+                  control={<Radio />}
+                  label={t("gmail.useExistingProject")}
+                  disabled={!projectsQuery.data?.length}
+                />
+                <FormControlLabel
+                  value="new"
+                  control={<Radio />}
+                  label={t("gmail.createProject")}
+                />
+              </RadioGroup>
+            </Box>
+            {createProject ? (
+              <TextField
+                label={t("gmail.newProjectName")}
+                value={newProjectName}
+                onChange={(event) => setNewProjectName(event.target.value)}
+                fullWidth
+              />
+            ) : (
+              <TextField
+                select
+                label={t("gmail.project")}
+                value={ruleProjectId}
+                onChange={(event) => setRuleProjectId(event.target.value)}
+                fullWidth
+              >
+                {(projectsQuery.data ?? []).map((project) => (
+                  <MenuItem key={project.id} value={project.id}>
+                    {project.name}
+                  </MenuItem>
+                ))}
+              </TextField>
+            )}
             <TextField
               label={t("gmail.keywords")}
               value={ruleKeywords}
@@ -395,7 +528,7 @@ export function GmailScreen() {
                   onChange={(event) => setRuleEnabled(event.target.checked)}
                 />
               }
-              label={t("gmail.enabled")}
+              label={t("gmail.activateRule")}
             />
           </Stack>
         </DialogContent>
@@ -406,7 +539,11 @@ export function GmailScreen() {
           <Button
             variant="contained"
             disabled={
-              !ruleName.trim() || !ruleProjectId || ruleMutation.isPending
+              !categoryName ||
+              (createProject
+                ? !newProjectName.trim()
+                : !ruleProjectId) ||
+              ruleMutation.isPending
             }
             onClick={() => ruleMutation.mutate()}
           >
@@ -427,11 +564,19 @@ export function GmailScreen() {
             <Typography variant="subtitle2">
               {reviewMessage?.subject || t("gmail.noSubject")}
             </Typography>
+            {reviewMessage?.suggestedTask ? (
+              <Alert severity="info">
+                {t("gmail.linkedTask", {
+                  task: reviewMessage.suggestedTask.name,
+                })}
+              </Alert>
+            ) : null}
             <TextField
               select
               label={t("gmail.project")}
               value={reviewProjectId}
               onChange={(event) => setReviewProjectId(event.target.value)}
+              disabled={Boolean(reviewMessage?.suggestedTask)}
               fullWidth
             >
               {(projectsQuery.data ?? []).map((project) => (
@@ -440,12 +585,14 @@ export function GmailScreen() {
                 </MenuItem>
               ))}
             </TextField>
-            <TextField
-              label={t("gmail.taskName")}
-              value={reviewName}
-              onChange={(event) => setReviewName(event.target.value)}
-              fullWidth
-            />
+            {reviewMessage?.suggestedTask ? null : (
+              <TextField
+                label={t("gmail.taskName")}
+                value={reviewName}
+                onChange={(event) => setReviewName(event.target.value)}
+                fullWidth
+              />
+            )}
           </Stack>
         </DialogContent>
         <DialogActions>

@@ -132,7 +132,28 @@ export function GmailScreen() {
       await invalidateGmail();
       showFeedback(t("gmail.syncRequested"));
     },
-    onError: () => showFeedback(t("gmail.syncError")),
+    onError: async () => {
+      await invalidateGmail();
+      showFeedback(t("gmail.syncError"));
+    },
+  });
+
+  const reconciliationMutation = useMutation({
+    mutationFn: async () => {
+      if (!activeWorkspaceId || !integrationId) return;
+      await api.post(`/integrations/gmail/${integrationId}/sync`, {
+        workspaceId: activeWorkspaceId,
+        reconcile: true,
+      });
+    },
+    onSuccess: async () => {
+      await invalidateGmail();
+      showFeedback(t("gmail.reconciliationComplete"));
+    },
+    onError: async () => {
+      await invalidateGmail();
+      showFeedback(t("gmail.reconciliationError"));
+    },
   });
 
   const ruleMutation = useMutation({
@@ -261,7 +282,10 @@ export function GmailScreen() {
             <Button
               variant="contained"
               startIcon={<SyncOutlinedIcon />}
-              disabled={syncMutation.isPending}
+              disabled={
+                syncMutation.isPending ||
+                statusQuery.data?.integration?.status !== "active"
+              }
               onClick={() => syncMutation.mutate()}
             >
               {syncMutation.isPending ? t("common.saving") : t("gmail.sync")}
@@ -313,6 +337,26 @@ export function GmailScreen() {
               ) : null}
             </Box>
           )}
+          {statusQuery.data?.integration?.status ===
+          "reconciliation_required" ? (
+            <Alert
+              severity="warning"
+              action={
+                <Button
+                  color="inherit"
+                  size="small"
+                  disabled={reconciliationMutation.isPending}
+                  onClick={() => reconciliationMutation.mutate()}
+                >
+                  {reconciliationMutation.isPending
+                    ? t("common.saving")
+                    : t("gmail.reconcile")}
+                </Button>
+              }
+            >
+              {t("gmail.reconciliationRequired")}
+            </Alert>
+          ) : null}
 
           {integrationId ? (
             <>

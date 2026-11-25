@@ -133,6 +133,10 @@
     "sync": "Sincronizar agora",
     "syncRequested": "Sincronização concluída.",
     "syncError": "Não foi possível sincronizar o Gmail.",
+    "reconciliationRequired": "O histórico do Gmail expirou e a sincronização foi pausada. A reconciliação buscará mensagens da Caixa de entrada e do Spam desde a última sincronização bem-sucedida antes de retomar.",
+    "reconcile": "Reconciliar",
+    "reconciliationComplete": "Histórico do Gmail reconciliado.",
+    "reconciliationError": "Não foi possível reconciliar o histórico do Gmail. A sincronização continua pausada.",
     "categories": {
       "jobOpportunities": "Vagas de emprego",
       "promotions": "Promoções",

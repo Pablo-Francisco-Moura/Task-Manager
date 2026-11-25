@@ -133,6 +133,10 @@
     "sync": "Sync now",
     "syncRequested": "Synchronization completed.",
     "syncError": "Could not synchronize Gmail.",
+    "reconciliationRequired": "Gmail history expired. Synchronization is paused. Reconciliation will scan inbox and spam messages since the last successful sync before resuming.",
+    "reconcile": "Reconcile",
+    "reconciliationComplete": "Gmail history reconciled.",
+    "reconciliationError": "Could not reconcile Gmail history. Synchronization remains paused.",
     "categories": {
       "jobOpportunities": "Job opportunities",
       "promotions": "Promotions",

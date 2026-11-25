@@ -17,6 +17,7 @@ import { Hono, type Context } from "hono";
 import type { TypeSessionEnv } from "@/types/session";
 import type {
   TypeGmailHistoryResponse,
+  TypeGmailMessageListResponse,
   TypeGmailMetadataMessage,
   TypeGmailProfileResponse,
   TypeGoogleOAuthProfileResponse,
@@ -695,6 +696,80 @@ function extractFromEmail(from: string | undefined): string | undefined {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(candidate) ? candidate : undefined;
 }
 
+class GmailHistoryExpiredError extends Error {}
+
+async function getGmailHistoryMessageIds(
+  headers: { Authorization: string },
+  startHistoryId: string,
+): Promise<Set<string>> {
+  const messageIds = new Set<string>();
+  let pageToken: string | undefined;
+  do {
+    const historyUrl = new URL(
+      "https://gmail.googleapis.com/gmail/v1/users/me/history",
+    );
+    historyUrl.searchParams.set("startHistoryId", startHistoryId);
+    historyUrl.searchParams.set("historyTypes", "messageAdded");
+    if (pageToken) historyUrl.searchParams.set("pageToken", pageToken);
+    const historyResponse = await fetch(historyUrl, { headers });
+    if (historyResponse.status === 404) throw new GmailHistoryExpiredError();
+    if (!historyResponse.ok) throw new Error("Gmail history unavailable");
+    const history =
+      (await historyResponse.json()) as TypeGmailHistoryResponse;
+    for (const record of history.history ?? []) {
+      for (const added of record.messagesAdded ?? []) {
+        if (added.message?.id) messageIds.add(added.message.id);
+      }
+    }
+    pageToken = history.nextPageToken;
+  } while (pageToken);
+  return messageIds;
+}
+
+async function getGmailReconciliationMessageIds(
+  headers: { Authorization: string },
+  since: Date,
+): Promise<Set<string>> {
+  const messageIds = new Set<string>();
+  let pageToken: string | undefined;
+  do {
+    const messagesUrl = new URL(
+      "https://gmail.googleapis.com/gmail/v1/users/me/messages",
+    );
+    messagesUrl.searchParams.set(
+      "q",
+      `after:${Math.floor(since.getTime() / 1000)} {in:inbox in:spam} -in:sent`,
+    );
+    messagesUrl.searchParams.set("includeSpamTrash", "true");
+    messagesUrl.searchParams.set("maxResults", "500");
+    if (pageToken) messagesUrl.searchParams.set("pageToken", pageToken);
+    const messagesResponse = await fetch(messagesUrl, { headers });
+    if (!messagesResponse.ok) {
+      throw new Error("Gmail reconciliation messages unavailable");
+    }
+    const messages =
+      (await messagesResponse.json()) as TypeGmailMessageListResponse;
+    for (const message of messages.messages ?? []) {
+      if (message.id) messageIds.add(message.id);
+    }
+    pageToken = messages.nextPageToken;
+  } while (pageToken);
+  return messageIds;
+}
+
+async function getGmailMetadataMessage(
+  headers: { Authorization: string },
+  gmailMessageId: string,
+): Promise<TypeGmailMetadataMessage | null> {
+  const messageResponse = await fetch(
+    `https://gmail.googleapis.com/gmail/v1/users/me/messages/${encodeURIComponent(gmailMessageId)}?format=metadata&metadataHeaders=From&metadataHeaders=Subject`,
+    { headers },
+  );
+  if (messageResponse.status === 404) return null;
+  if (!messageResponse.ok) throw new Error("Gmail message unavailable");
+  return (await messageResponse.json()) as TypeGmailMetadataMessage;
+}
+
 routes.post("/integrations/gmail/:integrationId/sync", async (context) => {
   const integrationId = Number(context.req.param("integrationId"));
   const body = await context.req.json().catch(() => ({}));
@@ -711,24 +786,32 @@ routes.post("/integrations/gmail/:integrationId/sync", async (context) => {
   if (!integration) {
     return context.json({ error: "Gmail integration not found" }, 404);
   }
-  if (integration.status !== "active" || !integration.encryptedRefreshToken) {
+  const isReconciliation =
+    integration.status === "reconciliation_required" && body.reconcile === true;
+  if (
+    (integration.status !== "active" && !isReconciliation) ||
+    !integration.encryptedRefreshToken
+  ) {
     return context.json({ error: "Gmail integration is not active" }, 409);
   }
-  if (
-    integration.syncLeaseUntil &&
-    integration.syncLeaseUntil.getTime() > Date.now()
-  ) {
-    return context.json({ error: "Gmail sync already in progress" }, 409);
-  }
-
-  await prisma.emailIntegration.update({
-    where: { id_workspaceId: { id: integrationId, workspaceId } },
+  const now = new Date();
+  const leaseUntil = new Date(now.getTime() + 5 * 60 * 1000);
+  const lease = await prisma.emailIntegration.updateMany({
+    where: {
+      id: integrationId,
+      workspaceId,
+      status: integration.status,
+      OR: [{ syncLeaseUntil: null }, { syncLeaseUntil: { lte: now } }],
+    },
     data: {
-      lastSyncStartedAt: new Date(),
-      syncLeaseUntil: new Date(Date.now() + 5 * 60 * 1000),
+      lastSyncStartedAt: now,
+      syncLeaseUntil: leaseUntil,
       lastErrorCode: null,
     },
   });
+  if (lease.count !== 1) {
+    return context.json({ error: "Gmail sync already in progress" }, 409);
+  }
 
   try {
     const refreshToken = decryptGmailToken(integration.encryptedRefreshToken);
@@ -743,8 +826,15 @@ routes.post("/integrations/gmail/:integrationId/sync", async (context) => {
     if (!profile.historyId) throw new Error("Gmail history cursor missing");
 
     if (!integration.committedHistoryId) {
-      await prisma.emailIntegration.update({
-        where: { id_workspaceId: { id: integrationId, workspaceId } },
+      if (isReconciliation) {
+        throw new Error("Gmail reconciliation cursor missing");
+      }
+      const committed = await prisma.emailIntegration.updateMany({
+        where: {
+          id: integrationId,
+          workspaceId,
+          syncLeaseUntil: leaseUntil,
+        },
         data: {
           committedHistoryId: profile.historyId,
           status: "active",
@@ -753,6 +843,9 @@ routes.post("/integrations/gmail/:integrationId/sync", async (context) => {
           lastErrorCode: null,
         },
       });
+      if (committed.count !== 1) {
+        return context.json({ error: "Gmail sync lease was lost" }, 409);
+      }
       return context.json({
         importedCount: 0,
         reviewedCount: 0,
@@ -761,29 +854,15 @@ routes.post("/integrations/gmail/:integrationId/sync", async (context) => {
       });
     }
 
-    const historyMessageIds = new Set<string>();
-    let pageToken: string | undefined;
-    do {
-      const historyUrl = new URL(
-        "https://gmail.googleapis.com/gmail/v1/users/me/history",
-      );
-      historyUrl.searchParams.set(
-        "startHistoryId",
-        integration.committedHistoryId,
-      );
-      historyUrl.searchParams.set("historyTypes", "messageAdded");
-      if (pageToken) historyUrl.searchParams.set("pageToken", pageToken);
-      const historyResponse = await fetch(historyUrl, { headers });
-      if (!historyResponse.ok) throw new Error("Gmail history unavailable");
-      const history =
-        (await historyResponse.json()) as TypeGmailHistoryResponse;
-      for (const record of history.history ?? []) {
-        for (const added of record.messagesAdded ?? []) {
-          if (added.message?.id) historyMessageIds.add(added.message.id);
-        }
-      }
-      pageToken = history.nextPageToken;
-    } while (pageToken);
+    const historyMessageIds = isReconciliation
+      ? await getGmailReconciliationMessageIds(
+          headers,
+          integration.lastSyncSucceededAt ?? integration.createdAt,
+        )
+      : await getGmailHistoryMessageIds(
+          headers,
+          integration.committedHistoryId,
+        );
 
     const rules = await prisma.gmailMonitorRule.findMany({
       where: { integrationId, workspaceId, enabled: true },
@@ -793,13 +872,8 @@ routes.post("/integrations/gmail/:integrationId/sync", async (context) => {
     let reviewedCount = 0;
 
     for (const gmailMessageId of historyMessageIds) {
-      const messageResponse = await fetch(
-        `https://gmail.googleapis.com/gmail/v1/users/me/messages/${encodeURIComponent(gmailMessageId)}?format=metadata&metadataHeaders=From&metadataHeaders=Subject`,
-        { headers },
-      );
-      if (!messageResponse.ok) continue;
-      const message =
-        (await messageResponse.json()) as TypeGmailMetadataMessage;
+      const message = await getGmailMetadataMessage(headers, gmailMessageId);
+      if (!message) continue;
       if (!message.threadId) continue;
       if (
         message.labelIds?.includes("SENT") ||
@@ -881,8 +955,12 @@ routes.post("/integrations/gmail/:integrationId/sync", async (context) => {
       if (upserted.status === "needs_review") reviewedCount++;
     }
 
-    await prisma.emailIntegration.update({
-      where: { id_workspaceId: { id: integrationId, workspaceId } },
+    const committed = await prisma.emailIntegration.updateMany({
+      where: {
+        id: integrationId,
+        workspaceId,
+        syncLeaseUntil: leaseUntil,
+      },
       data: {
         committedHistoryId: profile.historyId,
         status: "active",
@@ -891,23 +969,51 @@ routes.post("/integrations/gmail/:integrationId/sync", async (context) => {
         lastErrorCode: null,
       },
     });
+    if (committed.count !== 1) {
+      return context.json({ error: "Gmail sync lease was lost" }, 409);
+    }
     return context.json({
       importedCount,
       reviewedCount,
       initialSync: false,
+      reconciled: isReconciliation,
       historyId: profile.historyId,
     });
   } catch (error) {
-    await prisma.emailIntegration.update({
-      where: { id_workspaceId: { id: integrationId, workspaceId } },
+    const isHistoryExpired = error instanceof GmailHistoryExpiredError;
+    const requiresReconciliation = isHistoryExpired || isReconciliation;
+    const released = await prisma.emailIntegration.updateMany({
+      where: {
+        id: integrationId,
+        workspaceId,
+        syncLeaseUntil: leaseUntil,
+      },
       data: {
-        status: "error",
+        status: requiresReconciliation ? "reconciliation_required" : "error",
         syncLeaseUntil: null,
         lastErrorCode:
-          error instanceof Error ? error.message : "Gmail sync failed",
+          requiresReconciliation
+            ? isHistoryExpired
+              ? "Gmail history expired; reconciliation required"
+              : "Gmail reconciliation failed"
+            : error instanceof Error
+              ? error.message
+              : "Gmail sync failed",
       },
     });
-    return context.json({ error: "Gmail sync failed" }, 502);
+    if (released.count !== 1) {
+      return context.json({ error: "Gmail sync lease was lost" }, 409);
+    }
+    return context.json(
+      {
+        error: requiresReconciliation
+          ? isHistoryExpired
+            ? "Gmail history expired; reconciliation required"
+            : "Gmail reconciliation failed"
+          : "Gmail sync failed",
+      },
+      requiresReconciliation ? 409 : 502,
+    );
   }
 });
 
@@ -931,6 +1037,7 @@ routes.post("/internal/gmail/sync", async (context) => {
   let imported = 0;
 
   for (const integration of integrations) {
+    const leaseUntil = new Date(Date.now() + 5 * 60 * 1000);
     const leased = await prisma.emailIntegration.updateMany({
       where: {
         id: integration.id,
@@ -939,7 +1046,7 @@ routes.post("/internal/gmail/sync", async (context) => {
         OR: [{ syncLeaseUntil: null }, { syncLeaseUntil: { lte: now } }],
       },
       data: {
-        syncLeaseUntil: new Date(Date.now() + 5 * 60 * 1000),
+        syncLeaseUntil: leaseUntil,
         lastSyncStartedAt: now,
       },
     });
@@ -959,8 +1066,12 @@ routes.post("/internal/gmail/sync", async (context) => {
       if (!profile.historyId) throw new Error("Gmail history cursor missing");
 
       if (!integration.committedHistoryId) {
-        await prisma.emailIntegration.update({
-          where: { id_workspaceId: { id: integration.id, workspaceId: integration.workspaceId } },
+        const committed = await prisma.emailIntegration.updateMany({
+          where: {
+            id: integration.id,
+            workspaceId: integration.workspaceId,
+            syncLeaseUntil: leaseUntil,
+          },
           data: {
             committedHistoryId: profile.historyId,
             lastSyncSucceededAt: new Date(),
@@ -968,25 +1079,15 @@ routes.post("/internal/gmail/sync", async (context) => {
             lastErrorCode: null,
           },
         });
+        if (committed.count !== 1) continue;
         processed++;
         continue;
       }
 
-      const historyUrl = new URL(
-        "https://gmail.googleapis.com/gmail/v1/users/me/history",
+      const messageIds = await getGmailHistoryMessageIds(
+        headers,
+        integration.committedHistoryId,
       );
-      historyUrl.searchParams.set("startHistoryId", integration.committedHistoryId);
-      historyUrl.searchParams.set("historyTypes", "messageAdded");
-      const historyResponse = await fetch(historyUrl, { headers });
-      if (!historyResponse.ok) throw new Error("Gmail history unavailable");
-      const history =
-        (await historyResponse.json()) as TypeGmailHistoryResponse;
-      const messageIds = new Set<string>();
-      for (const record of history.history ?? []) {
-        for (const added of record.messagesAdded ?? []) {
-          if (added.message?.id) messageIds.add(added.message.id);
-        }
-      }
 
       const rules = await prisma.gmailMonitorRule.findMany({
         where: {
@@ -995,14 +1096,9 @@ routes.post("/internal/gmail/sync", async (context) => {
           enabled: true,
         },
       });
-      for (const gmailMessageId of [...messageIds].slice(0, 50)) {
-        const messageResponse = await fetch(
-          `https://gmail.googleapis.com/gmail/v1/users/me/messages/${encodeURIComponent(gmailMessageId)}?format=metadata&metadataHeaders=From&metadataHeaders=Subject`,
-          { headers },
-        );
-        if (!messageResponse.ok) continue;
-        const message =
-          (await messageResponse.json()) as TypeGmailMetadataMessage;
+      for (const gmailMessageId of messageIds) {
+        const message = await getGmailMetadataMessage(headers, gmailMessageId);
+        if (!message) continue;
         if (
           !message.threadId ||
           message.labelIds?.includes("SENT") ||
@@ -1072,8 +1168,12 @@ routes.post("/internal/gmail/sync", async (context) => {
         });
         imported++;
       }
-      await prisma.emailIntegration.update({
-        where: { id_workspaceId: { id: integration.id, workspaceId: integration.workspaceId } },
+      const committed = await prisma.emailIntegration.updateMany({
+        where: {
+          id: integration.id,
+          workspaceId: integration.workspaceId,
+          syncLeaseUntil: leaseUntil,
+        },
         data: {
           committedHistoryId: profile.historyId,
           lastSyncSucceededAt: new Date(),
@@ -1081,15 +1181,27 @@ routes.post("/internal/gmail/sync", async (context) => {
           lastErrorCode: null,
         },
       });
+      if (committed.count !== 1) continue;
       processed++;
     } catch (error) {
-      await prisma.emailIntegration.update({
-        where: { id_workspaceId: { id: integration.id, workspaceId: integration.workspaceId } },
+      await prisma.emailIntegration.updateMany({
+        where: {
+          id: integration.id,
+          workspaceId: integration.workspaceId,
+          syncLeaseUntil: leaseUntil,
+        },
         data: {
-          status: "error",
+          status:
+            error instanceof GmailHistoryExpiredError
+              ? "reconciliation_required"
+              : "error",
           syncLeaseUntil: null,
           lastErrorCode:
-            error instanceof Error ? error.message : "Gmail sync failed",
+            error instanceof GmailHistoryExpiredError
+              ? "Gmail history expired; reconciliation required"
+              : error instanceof Error
+                ? error.message
+                : "Gmail sync failed",
         },
       });
     }

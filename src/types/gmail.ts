@@ -98,6 +98,11 @@ export type TypeGmailHistoryResponse = {
   nextPageToken?: string;
 };
 
+export type TypeGmailMessageListResponse = {
+  messages?: Array<{ id?: string }>;
+  nextPageToken?: string;
+};
+
 export type TypeGmailMetadataMessage = {
   id?: string;
   threadId?: string;

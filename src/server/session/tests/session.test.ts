@@ -1173,9 +1173,16 @@ describe("Guest workspace session", () => {
                   ],
                 },
               ],
+              nextPageToken: "gmail-history-page-2",
             }),
             { status: 200, headers: { "Content-Type": "application/json" } },
           ),
+        )
+        .mockResolvedValueOnce(
+          new Response(JSON.stringify({ history: [] }), {
+            status: 200,
+            headers: { "Content-Type": "application/json" },
+          }),
         )
         .mockResolvedValueOnce(
           new Response(
@@ -1207,6 +1214,11 @@ describe("Guest workspace session", () => {
         eligible: 1,
       });
       expect(
+        fetchMock.mock.calls.some(([input]) =>
+          String(input).includes("pageToken=gmail-history-page-2"),
+        ),
+      ).toBe(true);
+      expect(
         await prisma.gmailMessage.findUnique({
           where: {
             integrationId_gmailMessageId: {
@@ -1225,6 +1237,316 @@ describe("Guest workspace session", () => {
         suggestedTaskId: threadLink.taskId,
         suggestedTaskProjectId: ruleProject.id,
       });
+
+      await prisma.emailIntegration.update({
+        where: { id: integration!.id },
+        data: { syncLeaseUntil: new Date(Date.now() + 60_000) },
+      });
+      const concurrentSyncResponse = await POST(
+        apiRequest(`integrations/gmail/${integration!.id}/sync`, ownerCookie, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ workspaceId }),
+        }),
+      );
+      expect(concurrentSyncResponse.status).toBe(409);
+      await prisma.emailIntegration.update({
+        where: { id: integration!.id },
+        data: { syncLeaseUntil: null },
+      });
+
+      fetchMock
+        .mockReset()
+        .mockResolvedValueOnce(
+          new Response(JSON.stringify({ access_token: "retry-access-secret" }), {
+            status: 200,
+            headers: { "Content-Type": "application/json" },
+          }),
+        )
+        .mockResolvedValueOnce(
+          new Response(JSON.stringify({ historyId: "103" }), {
+            status: 200,
+            headers: { "Content-Type": "application/json" },
+          }),
+        )
+        .mockResolvedValueOnce(
+          new Response(
+            JSON.stringify({
+              history: [
+                {
+                  messagesAdded: [
+                    { message: { id: "gmail-retry-first-message" } },
+                    { message: { id: "gmail-retry-second-message" } },
+                  ],
+                },
+              ],
+            }),
+            { status: 200, headers: { "Content-Type": "application/json" } },
+          ),
+        )
+        .mockResolvedValueOnce(
+          new Response(
+            JSON.stringify({
+              id: "gmail-retry-first-message",
+              threadId: "gmail-retry-first-thread",
+              labelIds: ["INBOX"],
+              payload: {
+                headers: [
+                  { name: "From", value: "Sender <sender@example.com>" },
+                  { name: "Subject", value: "First retry message" },
+                ],
+              },
+            }),
+            { status: 200, headers: { "Content-Type": "application/json" } },
+          ),
+        )
+        .mockResolvedValueOnce(new Response(null, { status: 503 }));
+      const failedMessageSyncResponse = await POST(
+        apiRequest(`integrations/gmail/${integration!.id}/sync`, ownerCookie, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ workspaceId }),
+        }),
+      );
+      expect(failedMessageSyncResponse.status).toBe(502);
+      expect(
+        await prisma.emailIntegration.findUnique({
+          where: { id: integration!.id },
+          select: {
+            committedHistoryId: true,
+            status: true,
+            syncLeaseUntil: true,
+          },
+        }),
+      ).toMatchObject({
+        committedHistoryId: "102",
+        status: "error",
+        syncLeaseUntil: null,
+      });
+      expect(
+        await prisma.gmailMessage.findUnique({
+          where: {
+            integrationId_gmailMessageId: {
+              integrationId: integration!.id,
+              gmailMessageId: "gmail-retry-first-message",
+            },
+          },
+        }),
+      ).not.toBeNull();
+
+      await prisma.emailIntegration.update({
+        where: { id: integration!.id },
+        data: { status: "active", lastErrorCode: null },
+      });
+      fetchMock
+        .mockReset()
+        .mockResolvedValueOnce(
+          new Response(JSON.stringify({ access_token: "retry-access-secret" }), {
+            status: 200,
+            headers: { "Content-Type": "application/json" },
+          }),
+        )
+        .mockResolvedValueOnce(
+          new Response(JSON.stringify({ historyId: "103" }), {
+            status: 200,
+            headers: { "Content-Type": "application/json" },
+          }),
+        )
+        .mockResolvedValueOnce(
+          new Response(
+            JSON.stringify({
+              history: [
+                {
+                  messagesAdded: [
+                    { message: { id: "gmail-retry-first-message" } },
+                    { message: { id: "gmail-retry-second-message" } },
+                  ],
+                },
+              ],
+            }),
+            { status: 200, headers: { "Content-Type": "application/json" } },
+          ),
+        )
+        .mockResolvedValueOnce(
+          new Response(
+            JSON.stringify({
+              id: "gmail-retry-first-message",
+              threadId: "gmail-retry-first-thread",
+              labelIds: ["INBOX"],
+              payload: {
+                headers: [
+                  { name: "From", value: "Sender <sender@example.com>" },
+                  { name: "Subject", value: "First retry message" },
+                ],
+              },
+            }),
+            { status: 200, headers: { "Content-Type": "application/json" } },
+          ),
+        )
+        .mockResolvedValueOnce(
+          new Response(
+            JSON.stringify({
+              id: "gmail-retry-second-message",
+              threadId: "gmail-retry-second-thread",
+              labelIds: ["INBOX"],
+              payload: {
+                headers: [
+                  { name: "From", value: "Sender <sender@example.com>" },
+                  { name: "Subject", value: "Second retry message" },
+                ],
+              },
+            }),
+            { status: 200, headers: { "Content-Type": "application/json" } },
+          ),
+        );
+      const retriedSyncResponse = await POST(
+        apiRequest(`integrations/gmail/${integration!.id}/sync`, ownerCookie, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ workspaceId }),
+        }),
+      );
+      expect(retriedSyncResponse.status).toBe(200);
+      expect(await retriedSyncResponse.json()).toMatchObject({
+        importedCount: 2,
+        historyId: "103",
+      });
+      expect(
+        await prisma.gmailMessage.count({
+          where: {
+            integrationId: integration!.id,
+            gmailMessageId: {
+              in: ["gmail-retry-first-message", "gmail-retry-second-message"],
+            },
+          },
+        }),
+      ).toBe(2);
+
+      await prisma.emailIntegration.update({
+        where: { id: integration!.id },
+        data: { status: "active", lastErrorCode: null },
+      });
+      fetchMock
+        .mockReset()
+        .mockResolvedValueOnce(
+          new Response(JSON.stringify({ access_token: "expired-access-secret" }), {
+            status: 200,
+            headers: { "Content-Type": "application/json" },
+          }),
+        )
+        .mockResolvedValueOnce(
+          new Response(JSON.stringify({ historyId: "104" }), {
+            status: 200,
+            headers: { "Content-Type": "application/json" },
+          }),
+        )
+        .mockResolvedValueOnce(new Response(null, { status: 404 }));
+      const expiredHistoryResponse = await POST(
+        apiRequest(`integrations/gmail/${integration!.id}/sync`, ownerCookie, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ workspaceId }),
+        }),
+      );
+      expect(expiredHistoryResponse.status).toBe(409);
+      expect(await expiredHistoryResponse.json()).toMatchObject({
+        error: "Gmail history expired; reconciliation required",
+      });
+      expect(
+        await prisma.emailIntegration.findUnique({
+          where: { id: integration!.id },
+          select: {
+            committedHistoryId: true,
+            status: true,
+            syncLeaseUntil: true,
+          },
+        }),
+      ).toMatchObject({
+        committedHistoryId: "103",
+        status: "reconciliation_required",
+        syncLeaseUntil: null,
+      });
+
+      fetchMock
+        .mockReset()
+        .mockResolvedValueOnce(
+          new Response(JSON.stringify({ access_token: "reconcile-access-secret" }), {
+            status: 200,
+            headers: { "Content-Type": "application/json" },
+          }),
+        )
+        .mockResolvedValueOnce(
+          new Response(JSON.stringify({ historyId: "105" }), {
+            status: 200,
+            headers: { "Content-Type": "application/json" },
+          }),
+        )
+        .mockResolvedValueOnce(
+          new Response(
+            JSON.stringify({
+              messages: [{ id: "gmail-reconciled-message" }],
+            }),
+            { status: 200, headers: { "Content-Type": "application/json" } },
+          ),
+        )
+        .mockResolvedValueOnce(
+          new Response(
+            JSON.stringify({
+              id: "gmail-reconciled-message",
+              threadId: "gmail-reconciled-thread",
+              internalDate: "1764000000000",
+              labelIds: ["INBOX"],
+              payload: {
+                headers: [
+                  { name: "From", value: "Sender <sender@example.com>" },
+                  { name: "Subject", value: "Reconciled message" },
+                ],
+              },
+            }),
+            { status: 200, headers: { "Content-Type": "application/json" } },
+          ),
+        );
+      const reconciliationResponse = await POST(
+        apiRequest(`integrations/gmail/${integration!.id}/sync`, ownerCookie, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ workspaceId, reconcile: true }),
+        }),
+      );
+      expect(reconciliationResponse.status).toBe(200);
+      expect(await reconciliationResponse.json()).toMatchObject({
+        reconciled: true,
+        historyId: "105",
+      });
+      expect(
+        fetchMock.mock.calls.some(([input]) => {
+          const requestUrl = new URL(String(input));
+          return (
+            requestUrl.pathname.endsWith("/messages") &&
+            requestUrl.searchParams.get("includeSpamTrash") === "true"
+          );
+        }),
+      ).toBe(true);
+      expect(
+        await prisma.emailIntegration.findUnique({
+          where: { id: integration!.id },
+          select: { committedHistoryId: true, status: true },
+        }),
+      ).toMatchObject({
+        committedHistoryId: "105",
+        status: "active",
+      });
+      expect(
+        await prisma.gmailMessage.findUnique({
+          where: {
+            integrationId_gmailMessageId: {
+              integrationId: integration!.id,
+              gmailMessageId: "gmail-reconciled-message",
+            },
+          },
+          select: { status: true },
+        }),
+      ).toMatchObject({ status: "unmatched" });
 
       const disconnectResponse = await nextApiDelete(
         apiRequest(

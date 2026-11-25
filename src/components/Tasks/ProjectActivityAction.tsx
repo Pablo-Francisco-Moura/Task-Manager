@@ -4,7 +4,8 @@ import { UserInfoDialog } from "@/components/Notifications/UserInfoDialog";
 import { getWorkspaceMemberColor } from "@/utils/workspaceMemberColors";
 import { ProjectActivityTaskDialog } from "./ProjectActivityTaskDialog";
 import { ProjectActivityProjectDialog } from "./ProjectActivityProjectDialog";
-import { Box, Chip, Stack, Tooltip, Typography } from "@mui/material";
+import { Box, Button, Chip, Stack, Tooltip, Typography } from "@mui/material";
+import { GMAIL_MESSAGE_WEB_URL } from "@/constants/gmail";
 import type {
   TypeLocalTaskStatus,
   TypeProjectActivity,
@@ -163,8 +164,10 @@ export function ProjectActivityAction({
       >
         {renderTruncatedName(
           activity.actorName,
-          getWorkspaceMemberColor(activity.actorColorIndex),
-          () => setIsProfileOpen(true),
+          activity.actorUsername
+            ? getWorkspaceMemberColor(activity.actorColorIndex)
+            : "text.secondary",
+          activity.actorUsername ? () => setIsProfileOpen(true) : undefined,
         )}
         <Typography
           variant="caption"
@@ -219,6 +222,7 @@ export function ProjectActivityAction({
       )}
     />
   );
+  const gmailMessageId = activity.details?.gmailMessageId;
 
   return (
     <>
@@ -267,6 +271,18 @@ export function ProjectActivityAction({
           {formatDate(activity.createdAt)}
         </Typography>
       </Stack>
+      {typeof gmailMessageId === "string" && gmailMessageId ? (
+        <Button
+          size="small"
+          component="a"
+          href={`${GMAIL_MESSAGE_WEB_URL}${encodeURIComponent(gmailMessageId)}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          sx={{ mt: 0.25, minHeight: 28, px: 0.5 }}
+        >
+          {t("activity.openGmailMessage")}
+        </Button>
+      ) : null}
       {isExpanded && movement?.toStatus ? (
         <Stack
           direction="row"

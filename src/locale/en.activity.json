@@ -84,6 +84,7 @@
     "yesterday": "Yesterday",
     "showDetails": "Show details",
     "hideDetails": "Hide details",
+    "openGmailMessage": "Open message in Gmail",
     "project_createdVerb": "created project",
     "project_updatedVerb": "edited project",
     "member_addedVerb": "added",

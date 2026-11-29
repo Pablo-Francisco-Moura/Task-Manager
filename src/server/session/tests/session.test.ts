@@ -253,6 +253,19 @@ describe("Guest workspace session", () => {
     expect(workspaceResponse.status).toBe(401);
   });
 
+  test("should clear stale session cookies when signing out", async () => {
+    const signout = await POST(
+      apiRequest("session/sign-out", "account_session=stale-session-token", {
+        method: "POST",
+      }),
+    );
+
+    expect(signout.status).toBe(200);
+    expect(await signout.json()).toEqual({ signedOut: true });
+    expect(signout.headers.get("set-cookie")).toContain("account_session=");
+    expect(signout.headers.get("set-cookie")).toContain("guest_session=");
+  });
+
   test("should list and create additional workspaces for the account session", async () => {
     const accountResponse = await POST(
       apiRequest("session/account", undefined, {

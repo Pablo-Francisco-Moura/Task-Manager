@@ -74,4 +74,25 @@ describe("account workspace requests", () => {
     );
     expect(onExpired).toHaveBeenCalledOnce();
   });
+
+  test("should not dispatch a session-expired event for server errors", async () => {
+    const browserEvents = new EventTarget();
+    const onExpired = vi.fn();
+    browserEvents.addEventListener(ACCOUNT_SESSION_EXPIRED_EVENT, onExpired);
+    vi.stubGlobal("window", browserEvents as unknown as Window);
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(
+        new Response(JSON.stringify({ error: "Database unavailable" }), {
+          status: 500,
+          headers: { "Content-Type": "application/json" },
+        }),
+      ),
+    );
+
+    await expect(accountWorkspaceRequest("/api/project")).rejects.toMatchObject(
+      { status: 500 },
+    );
+    expect(onExpired).not.toHaveBeenCalled();
+  });
 });

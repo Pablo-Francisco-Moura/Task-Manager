@@ -71,7 +71,9 @@ O contêiner aplica migrations pendentes durante o startup. Para executá-las ma
 npm run migrate:deploy
 ```
 
-Revise o destino antes de executar. Em produção, configure `DATABASE_URL` no ambiente de deploy e aplique migrations separadamente; não use o banco local de desenvolvimento para dados de produção.
+Confira se `DATABASE_URL` aponta para o banco desejado antes de executar. Use `migrate dev` durante o desenvolvimento e `migrate deploy` para aplicar migrations versionadas.
+
+Um banco PostgreSQL novo começa sem dados. As migrations criam tabelas e índices, mas não restauram registros existentes. Se precisar preservar dados de outro banco, faça backup e planeje a importação separadamente. Para verificar a conexão, consulte `GET /api/health`; a resposta deve indicar `status: "ok"` e `database: "connected"`.
 
 Para carregar dados de exemplo no banco conectado ao serviço `app`:
 

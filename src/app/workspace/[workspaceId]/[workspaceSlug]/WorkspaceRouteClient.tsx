@@ -13,16 +13,16 @@ interface IProps {
   workspaceId: string;
   workspaceName: string;
   workspaceRole: "owner" | "member";
-  activeWorkspaceId: string;
   isAccountSession: boolean;
+  activeWorkspaceId: string;
 }
 
 export function WorkspaceRouteClient({
   workspaceId,
   workspaceName,
   workspaceRole,
-  activeWorkspaceId,
   isAccountSession,
+  activeWorkspaceId,
 }: IProps) {
   const router = useRouter();
   const { t } = useTranslation();

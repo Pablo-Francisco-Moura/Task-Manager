@@ -1,9 +1,9 @@
+import { BrandIcon } from "@/components/BrandIcon/BrandIcon";
 import { useTranslation } from "react-i18next";
 import { WorkspaceInviteBell } from "../Notifications/WorkspaceInviteBell";
 import { Button, IconButton, Stack, Typography } from "@mui/material";
 import type { TypeAccountDialogMode, TypeAccountSessionState } from "@/types";
 import styles from "./AppBarTop.module.css";
-import { BrandIcon } from "@/components/BrandIcon/BrandIcon";
 import AccountCircleIcon from "@mui/icons-material/AccountCircle";
 
 interface IProps {

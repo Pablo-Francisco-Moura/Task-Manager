@@ -26,11 +26,11 @@ interface IWorkspaceSectionProps {
   activeWorkspaceId: string | null;
   isLoadingWorkspaces: boolean;
   switchingWorkspaceId: string | null;
+  onInviteMember: () => void;
   onSwitchWorkspace: (workspaceId: string) => void;
   onCreateWorkspace: () => void;
   onRenameWorkspace: () => void;
   onDeleteWorkspace: (workspace: TypeWorkspaceMembership) => void;
-  onInviteMember: () => void;
 }
 
 export function ProfileWorkspaceSection({
@@ -39,11 +39,11 @@ export function ProfileWorkspaceSection({
   activeWorkspaceId,
   isLoadingWorkspaces,
   switchingWorkspaceId,
+  onInviteMember,
   onSwitchWorkspace,
   onCreateWorkspace,
   onRenameWorkspace,
   onDeleteWorkspace,
-  onInviteMember,
 }: IWorkspaceSectionProps) {
   const { t } = useTranslation();
   const activeWorkspace = accountWorkspaces.find(

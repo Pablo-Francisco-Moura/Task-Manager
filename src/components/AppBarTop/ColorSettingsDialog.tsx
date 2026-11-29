@@ -15,24 +15,19 @@ import {
   contrastRatio,
   getThemeColors,
 } from "@/components/Providers/colorTokens";
-import { DEFAULT_COLOR_SETTINGS } from "@/constants";
 import { useTheme } from "@/components/Providers/ThemeProvider";
-import { hasAccessibleColorSettings } from "@/components/Providers/colorContrastValidation";
 import { useTranslation } from "react-i18next";
 import { useEffect, useState } from "react";
-import type {
-  IColorSettings,
-} from "@/types";
+import { DEFAULT_COLOR_SETTINGS } from "@/constants";
+import { hasAccessibleColorSettings } from "@/components/Providers/colorContrastValidation";
+import type { IColorSettings } from "@/types";
 
 interface IProps {
   open: boolean;
   onClose: () => void;
 }
 
-export function ColorSettingsDialog({
-  open,
-  onClose,
-}: IProps) {
+export function ColorSettingsDialog({ open, onClose }: IProps) {
   const { t } = useTranslation();
   const { theme, colorSettings, setColorSettings } = useTheme();
   const [draft, setDraft] = useState<IColorSettings>(colorSettings);

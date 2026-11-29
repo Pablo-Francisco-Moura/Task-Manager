@@ -1,9 +1,6 @@
 "use client";
 
-import {
-  useEffect,
-  type MutableRefObject,
-} from "react";
+import { useEffect, type MutableRefObject } from "react";
 import {
   GUEST_PROFILE_STORAGE_KEY,
   ACCOUNT_IMPORT_STORAGE_KEY,
@@ -28,32 +25,32 @@ import type {
 
 interface IProps {
   accountSession: TypeAccountSessionState | null;
-  setAccountSession: TypeStateSetter<TypeAccountSessionState | null>;
-  setGuestProfile: TypeStateSetter<TypeGuestProfileState>;
+  signOutActionRef: MutableRefObject<() => Promise<void>>;
   accountWorkspaces: TypeWorkspaceMembership[];
-  setAccountWorkspaces: TypeStateSetter<TypeWorkspaceMembership[]>;
   activeWorkspaceId: string | null;
+  workspaceListRefreshKey: number;
+  setGuestProfile: TypeStateSetter<TypeGuestProfileState>;
+  setAccountSession: TypeStateSetter<TypeAccountSessionState | null>;
+  setWorkspaceError: TypeStateSetter<string | null>;
+  setAccountWorkspaces: TypeStateSetter<TypeWorkspaceMembership[]>;
   setActiveWorkspaceId: TypeStateSetter<string | null>;
   setIsImportDialogOpen: TypeStateSetter<boolean>;
   setIsLoadingWorkspaces: TypeStateSetter<boolean>;
-  setWorkspaceError: TypeStateSetter<string | null>;
-  workspaceListRefreshKey: number;
-  signOutActionRef: MutableRefObject<() => Promise<void>>;
 }
 
 export function useAppBarSession({
   accountSession,
-  setAccountSession,
-  setGuestProfile,
+  signOutActionRef,
   accountWorkspaces,
-  setAccountWorkspaces,
   activeWorkspaceId,
+  workspaceListRefreshKey,
+  setGuestProfile,
+  setAccountSession,
+  setWorkspaceError,
+  setAccountWorkspaces,
   setActiveWorkspaceId,
   setIsImportDialogOpen,
   setIsLoadingWorkspaces,
-  setWorkspaceError,
-  workspaceListRefreshKey,
-  signOutActionRef,
 }: IProps) {
   const { t } = useTranslation();
   const router = useRouter();

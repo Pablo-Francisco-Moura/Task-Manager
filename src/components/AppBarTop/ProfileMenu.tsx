@@ -35,38 +35,38 @@ interface IProps {
   switchingWorkspaceId: string | null;
   onClose: () => void;
   onSignOut: () => void;
+  onEditProfile: () => void;
+  onInviteMember: () => void;
   onSelectLanguage: (language: "pt" | "en") => void;
   onSwitchWorkspace: (workspaceId: string) => void;
   onCreateWorkspace: () => void;
   onRenameWorkspace: () => void;
   onDeleteWorkspace: (workspace: TypeWorkspaceMembership) => void;
-  onEditProfile: () => void;
   onOpenAccountDialog: (mode: TypeAccountDialogMode) => void;
-  onInviteMember: () => void;
   onOpenColorSettings: () => void;
 }
 
 export function ProfileMenu({
   anchor,
+  language,
+  isSigningOut,
+  guestProfile,
+  workspaceError,
   accountSession,
   accountWorkspaces,
   activeWorkspaceId,
-  guestProfile,
-  workspaceError,
   isLoadingWorkspaces,
   switchingWorkspaceId,
-  isSigningOut,
-  language,
   onClose,
+  onSignOut,
   onEditProfile,
+  onInviteMember,
+  onSelectLanguage,
   onSwitchWorkspace,
   onCreateWorkspace,
   onRenameWorkspace,
   onDeleteWorkspace,
-  onSelectLanguage,
-  onSignOut,
   onOpenAccountDialog,
-  onInviteMember,
   onOpenColorSettings,
 }: IProps) {
   const { t } = useTranslation();

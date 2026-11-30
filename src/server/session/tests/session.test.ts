@@ -969,26 +969,39 @@ describe("Guest workspace session", () => {
           }),
         ],
       });
-      const discardResponse = await POST(
-        apiRequest(
-          `integrations/gmail/messages/${reviewMessage.id}/review`,
-          ownerCookie,
-          {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              workspaceId,
-              action: "discard",
-              note: "Nao exige acao",
-            }),
-          },
+      const discardResponses = await Promise.all(
+        Array.from({ length: 2 }, () =>
+          POST(
+            apiRequest(
+              `integrations/gmail/messages/${reviewMessage.id}/review`,
+              ownerCookie,
+              {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                  workspaceId,
+                  action: "discard",
+                  note: "Nao exige acao",
+                }),
+              },
+            ),
+          ),
         ),
       );
-      expect(discardResponse.status).toBe(200);
-      expect(await discardResponse.json()).toMatchObject({
-        messageId: reviewMessage.id,
-        status: "discarded",
-      });
+      expect(discardResponses.map(({ status }) => status).sort()).toEqual([
+        200, 409,
+      ]);
+      expect(
+        await prisma.gmailMessage.findUnique({
+          where: {
+            id_integrationId: {
+              id: reviewMessage.id,
+              integrationId: integration!.id,
+            },
+          },
+          select: { status: true },
+        }),
+      ).toEqual({ status: "discarded" });
 
       const threadRootMessage = await prisma.gmailMessage.create({
         data: {
@@ -1003,23 +1016,43 @@ describe("Guest workspace session", () => {
           projectWorkspaceId: workspaceId,
         },
       });
-      const confirmRootResponse = await POST(
-        apiRequest(
-          `integrations/gmail/messages/${threadRootMessage.id}/review`,
-          ownerCookie,
-          {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              workspaceId,
-              action: "confirm",
-              projectId: ruleProject.id,
-              name: "Preparar entrevista",
-            }),
-          },
+      const confirmRootRequests = await Promise.all(
+        Array.from({ length: 2 }, () =>
+          POST(
+            apiRequest(
+              `integrations/gmail/messages/${threadRootMessage.id}/review`,
+              ownerCookie,
+              {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                  workspaceId,
+                  action: "confirm",
+                  projectId: ruleProject.id,
+                  name: "Preparar entrevista",
+                }),
+              },
+            ),
+          ),
         ),
       );
-      expect(confirmRootResponse.status).toBe(200);
+      expect(confirmRootRequests.map(({ status }) => status).sort()).toEqual([
+        200, 409,
+      ]);
+      expect(
+        await prisma.task.count({
+          where: { projectId: ruleProject.id, name: "Preparar entrevista" },
+        }),
+      ).toBe(1);
+      expect(
+        await prisma.projectActivity.count({
+          where: {
+            projectId: ruleProject.id,
+            taskName: "Preparar entrevista",
+            type: "task_created",
+          },
+        }),
+      ).toBe(1);
       const threadActivityResponse = await nextApiGet(
         apiRequest(`project/${ruleProject.id}/activity`, ownerCookie),
       );
@@ -1043,6 +1076,196 @@ describe("Guest workspace session", () => {
       });
       expect(threadLink).not.toBeNull();
       if (!threadLink) throw new Error("Gmail thread task link was not created");
+
+      const rollbackMessage = await prisma.gmailMessage.create({
+        data: {
+          integrationId: integration!.id,
+          workspaceId,
+          gmailMessageId: "gmail-review-rollback-message",
+          gmailThreadId: "gmail-linked-thread",
+          subject: "Revisao com falha temporaria",
+          fromEmail: "recruiter@example.com",
+          status: "needs_review",
+          projectId: ruleProject.id,
+          projectWorkspaceId: workspaceId,
+        },
+      });
+      const rollbackRequest = (taskId?: number) =>
+        POST(
+          apiRequest(
+            `integrations/gmail/messages/${rollbackMessage.id}/review`,
+            ownerCookie,
+            {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                workspaceId,
+                action: "confirm",
+                projectId: ruleProject.id,
+                name: "Tarefa que deve sofrer rollback",
+                ...(taskId === undefined ? {} : { taskId }),
+              }),
+            },
+          ),
+        );
+      const failedConfirmation = await rollbackRequest();
+      expect(failedConfirmation.status).toBe(409);
+      expect(
+        await prisma.gmailMessage.findUnique({
+          where: {
+            id_integrationId: {
+              id: rollbackMessage.id,
+              integrationId: integration!.id,
+            },
+          },
+          select: { status: true, taskId: true },
+        }),
+      ).toEqual({ status: "needs_review", taskId: null });
+      expect(
+        await prisma.task.count({
+          where: {
+            projectId: ruleProject.id,
+            name: "Tarefa que deve sofrer rollback",
+          },
+        }),
+      ).toBe(0);
+      expect(
+        await prisma.projectActivity.count({
+          where: {
+            projectId: ruleProject.id,
+            taskName: "Tarefa que deve sofrer rollback",
+            type: "task_created",
+          },
+        }),
+      ).toBe(0);
+
+      const retriedConfirmation = await rollbackRequest(threadLink.taskId);
+      expect(retriedConfirmation.status).toBe(200);
+      expect(
+        await prisma.gmailMessage.findUnique({
+          where: {
+            id_integrationId: {
+              id: rollbackMessage.id,
+              integrationId: integration!.id,
+            },
+          },
+          select: { status: true, taskId: true },
+        }),
+      ).toEqual({ status: "processed", taskId: threadLink.taskId });
+      expect(
+        await prisma.projectActivity.count({
+          where: {
+            projectId: ruleProject.id,
+            taskId: threadLink.taskId,
+            type: "task_updated",
+            details: {
+              path: ["gmailMessageId"],
+              equals: rollbackMessage.gmailMessageId,
+            },
+          },
+        }),
+      ).toBe(1);
+
+      const concurrentReviewMessage = await prisma.gmailMessage.create({
+        data: {
+          integrationId: integration!.id,
+          workspaceId,
+          gmailMessageId: "gmail-confirm-discard-race-message",
+          gmailThreadId: "gmail-confirm-discard-race-thread",
+          subject: "Revisao concorrente",
+          fromEmail: "recruiter@example.com",
+          status: "needs_review",
+          projectId: ruleProject.id,
+          projectWorkspaceId: workspaceId,
+        },
+      });
+      const concurrentReviewResponses = await Promise.all([
+        POST(
+          apiRequest(
+            `integrations/gmail/messages/${concurrentReviewMessage.id}/review`,
+            ownerCookie,
+            {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                workspaceId,
+                action: "confirm",
+                projectId: ruleProject.id,
+                name: "Tarefa da corrida confirmar descarte",
+              }),
+            },
+          ),
+        ),
+        POST(
+          apiRequest(
+            `integrations/gmail/messages/${concurrentReviewMessage.id}/review`,
+            ownerCookie,
+            {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                workspaceId,
+                action: "discard",
+                note: "Descartada na corrida",
+              }),
+            },
+          ),
+        ),
+      ]);
+      expect(
+        concurrentReviewResponses.map(({ status }) => status).sort(),
+      ).toEqual([200, 409]);
+      const concurrentReviewResult = await prisma.gmailMessage.findUnique({
+        where: {
+          id_integrationId: {
+            id: concurrentReviewMessage.id,
+            integrationId: integration!.id,
+          },
+        },
+        select: { status: true, taskId: true },
+      });
+      if (concurrentReviewResult?.status === "processed") {
+        expect(concurrentReviewResult.taskId).not.toBeNull();
+        expect(
+          await prisma.task.count({
+            where: {
+              projectId: ruleProject.id,
+              name: "Tarefa da corrida confirmar descarte",
+            },
+          }),
+        ).toBe(1);
+        expect(
+          await prisma.projectActivity.count({
+            where: {
+              projectId: ruleProject.id,
+              taskName: "Tarefa da corrida confirmar descarte",
+              type: "task_created",
+            },
+          }),
+        ).toBe(1);
+      } else {
+        expect(concurrentReviewResult).toEqual({
+          status: "discarded",
+          taskId: null,
+        });
+        expect(
+          await prisma.task.count({
+            where: {
+              projectId: ruleProject.id,
+              name: "Tarefa da corrida confirmar descarte",
+            },
+          }),
+        ).toBe(0);
+        expect(
+          await prisma.projectActivity.count({
+            where: {
+              projectId: ruleProject.id,
+              taskName: "Tarefa da corrida confirmar descarte",
+              type: "task_created",
+            },
+          }),
+        ).toBe(0);
+      }
 
       fetchMock
         .mockReset()
@@ -1159,7 +1382,7 @@ describe("Guest workspace session", () => {
             type: "task_updated",
           },
         }),
-      ).toBe(1);
+      ).toBe(2);
 
       process.env.GMAIL_SYNC_CRON_SECRET = "test-cron-secret";
       fetchMock

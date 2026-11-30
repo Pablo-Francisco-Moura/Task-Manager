@@ -6,23 +6,27 @@ import {
   validateSecretKey,
   verifyInternalSecret,
 } from "./gmailCrypto";
+import {
+  GmailReviewConflictError,
+  getGmailReviewFailureResponse,
+} from "./gmailReviewErrors";
+import { prisma } from "@/lib/prisma";
 import { getCookie } from "hono/cookie";
 import { randomBytes } from "node:crypto";
-import { prisma } from "@/lib/prisma";
 import { GMAIL_MESSAGE_WEB_URL } from "@/constants/gmail";
-import { ACCOUNT_SESSION_COOKIE_NAME } from "@/constants/session";
-import { getAccountSessionByToken } from "@/server/session/session.helpers";
 import { createProjectActivity } from "@/server/task/taskActivity";
+import { getAccountSessionByToken } from "@/server/session/session.helpers";
+import { ACCOUNT_SESSION_COOKIE_NAME } from "@/constants/session";
 import { Hono, type Context } from "hono";
-import type { TypeSessionEnv } from "@/types/session";
 import type {
   TypeGmailHistoryResponse,
-  TypeGmailMessageListResponse,
   TypeGmailMetadataMessage,
   TypeGmailProfileResponse,
-  TypeGoogleOAuthProfileResponse,
+  TypeGmailMessageListResponse,
   TypeGoogleOAuthTokenResponse,
+  TypeGoogleOAuthProfileResponse,
 } from "@/types";
+import type { TypeSessionEnv } from "@/types/session";
 
 const routes = new Hono<TypeSessionEnv>();
 
@@ -714,8 +718,7 @@ async function getGmailHistoryMessageIds(
     const historyResponse = await fetch(historyUrl, { headers });
     if (historyResponse.status === 404) throw new GmailHistoryExpiredError();
     if (!historyResponse.ok) throw new Error("Gmail history unavailable");
-    const history =
-      (await historyResponse.json()) as TypeGmailHistoryResponse;
+    const history = (await historyResponse.json()) as TypeGmailHistoryResponse;
     for (const record of history.history ?? []) {
       for (const added of record.messagesAdded ?? []) {
         if (added.message?.id) messageIds.add(added.message.id);
@@ -991,14 +994,13 @@ routes.post("/integrations/gmail/:integrationId/sync", async (context) => {
       data: {
         status: requiresReconciliation ? "reconciliation_required" : "error",
         syncLeaseUntil: null,
-        lastErrorCode:
-          requiresReconciliation
-            ? isHistoryExpired
-              ? "Gmail history expired; reconciliation required"
-              : "Gmail reconciliation failed"
-            : error instanceof Error
-              ? error.message
-              : "Gmail sync failed",
+        lastErrorCode: requiresReconciliation
+          ? isHistoryExpired
+            ? "Gmail history expired; reconciliation required"
+            : "Gmail reconciliation failed"
+          : error instanceof Error
+            ? error.message
+            : "Gmail sync failed",
       },
     });
     if (released.count !== 1) {
@@ -1019,7 +1021,9 @@ routes.post("/integrations/gmail/:integrationId/sync", async (context) => {
 
 routes.post("/internal/gmail/sync", async (context) => {
   const cronSecret = context.req.header("x-gmail-cron-secret");
-  const bearer = context.req.header("authorization")?.replace(/^Bearer\s+/i, "");
+  const bearer = context.req
+    .header("authorization")
+    ?.replace(/^Bearer\s+/i, "");
   if (!verifyInternalSecret(cronSecret) && !verifyInternalSecret(bearer)) {
     return context.json({ error: "Unauthorized Gmail sync" }, 401);
   }
@@ -1053,7 +1057,9 @@ routes.post("/internal/gmail/sync", async (context) => {
     if (leased.count !== 1) continue;
 
     try {
-      const refreshToken = decryptGmailToken(integration.encryptedRefreshToken!);
+      const refreshToken = decryptGmailToken(
+        integration.encryptedRefreshToken!,
+      );
       const accessToken = await refreshGmailAccessToken(refreshToken);
       const headers = { Authorization: `Bearer ${accessToken}` };
       const profileResponse = await fetch(
@@ -1280,12 +1286,12 @@ routes.post(
     }
 
     if (body.action === "discard") {
-      await prisma.gmailMessage.update({
+      const discarded = await prisma.gmailMessage.updateMany({
         where: {
-          id_integrationId: {
-            id: message.id,
-            integrationId: message.integrationId,
-          },
+          id: message.id,
+          integrationId: message.integrationId,
+          workspaceId,
+          status: message.status,
         },
         data: {
           status: "discarded",
@@ -1297,6 +1303,9 @@ routes.post(
               : null,
         },
       });
+      if (discarded.count !== 1) {
+        return context.json({ error: "Gmail message already reviewed" }, 409);
+      }
       return context.json({ messageId: message.id, status: "discarded" });
     }
     if (body.action !== "confirm") {
@@ -1345,13 +1354,26 @@ routes.post(
 
     try {
       await prisma.$transaction(async (transaction) => {
+        const claimed = await transaction.gmailMessage.updateMany({
+          where: {
+            id: message.id,
+            integrationId: message.integrationId,
+            workspaceId,
+            status: message.status,
+          },
+          data: { status: "processed" },
+        });
+        if (claimed.count !== 1) {
+          throw new GmailReviewConflictError("Gmail message already reviewed");
+        }
+
         let taskId = requestedTaskId ?? message.suggestedTaskId;
         if (taskId) {
           const existingTask = await transaction.task.findUnique({
             where: { id_projectId: { id: taskId, projectId } },
           });
           if (!existingTask) {
-            throw new Error("Suggested task not found");
+            throw new GmailReviewConflictError("Suggested task not found");
           }
           const activity = await createProjectActivity(transaction, {
             projectId,
@@ -1435,7 +1457,9 @@ routes.post(
           (existingThreadLink.projectId !== projectId ||
             existingThreadLink.taskId !== taskId)
         ) {
-          throw new Error("Gmail thread is already linked to another task");
+          throw new GmailReviewConflictError(
+            "Gmail thread is already linked to another task",
+          );
         }
         if (!existingThreadLink) {
           await transaction.gmailThreadTaskLink.create({
@@ -1476,15 +1500,12 @@ routes.post(
         });
       });
     } catch (error) {
-      return context.json(
-        {
-          error:
-            error instanceof Error
-              ? error.message
-              : "Could not approve Gmail message",
-        },
-        409,
+      const failure = getGmailReviewFailureResponse(
+        error,
+        message.id,
+        message.integrationId,
       );
+      return context.json(failure.body, failure.status);
     }
 
     const updated = await prisma.gmailMessage.findUnique({
@@ -1497,7 +1518,14 @@ routes.post(
       select: { status: true, taskId: true, projectId: true },
     });
     if (!updated || updated.status !== "processed") {
-      return context.json({ error: "Could not approve Gmail message" }, 409);
+      console.error(
+        "Gmail message review completed without a processed message",
+        {
+          messageId: message.id,
+          integrationId: message.integrationId,
+        },
+      );
+      return context.json({ error: "Could not approve Gmail message" }, 500);
     }
     return context.json({
       messageId: message.id,

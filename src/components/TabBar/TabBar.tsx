@@ -6,6 +6,7 @@ import styles from "./TabBar.module.css";
 import FolderOutlinedIcon from "@mui/icons-material/FolderOutlined";
 import ChecklistOutlinedIcon from "@mui/icons-material/ChecklistOutlined";
 import GroupsOutlinedIcon from "@mui/icons-material/GroupsOutlined";
+import MailOutlineIcon from "@mui/icons-material/MailOutline";
 
 export function TabBar() {
   const selectedTab = useMainStore((s) => s.selectedTab);
@@ -46,6 +47,7 @@ export function TabBar() {
       {activeWorkspaceId && workspaceRole === "owner" ? (
         <TabButton
           label={t("navigation.gmail")}
+          icon={<MailOutlineIcon />}
           onClick={() => setSelectedTab("gmail")}
           selected={selectedTab === "gmail"}
         />

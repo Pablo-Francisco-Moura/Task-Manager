@@ -23,9 +23,9 @@ import {
   FormDueDateFields,
 } from "@/components/Form/FormFields";
 import {
-  taskStatuses,
-  statusLabelKeys,
   MAX_DESCRIPTION_LENGTH,
+  TASK_STATUSES,
+  STATUS_LABEL_KEYS,
 } from "@/constants";
 import {
   toTaskDueDateInputValue,
@@ -110,7 +110,7 @@ export function TaskEditDialog({
   });
   const currentStatus = watch("status");
   const taskName = watch("name");
-  const currentStatusIndex = taskStatuses.indexOf(currentStatus);
+  const currentStatusIndex = TASK_STATUSES.indexOf(currentStatus);
   const submitting = isSubmitting || isFormSubmitting;
   const tabId = (tab: TypeTaskEditTab) =>
     `task-edit-${tab}-${task?.id ?? "pending"}`;
@@ -288,7 +288,7 @@ export function TaskEditDialog({
           role="group"
           aria-label={t("task.progress")}
         >
-          {taskStatuses.map((status, index) => (
+          {TASK_STATUSES.map((status, index) => (
             <button
               key={status}
               type="button"
@@ -300,7 +300,7 @@ export function TaskEditDialog({
               aria-current={index === currentStatusIndex ? "step" : undefined}
             >
               <span className={styles.progressLabel}>
-                {t(statusLabelKeys[status])}
+                {t(STATUS_LABEL_KEYS[status])}
               </span>
             </button>
           ))}
@@ -417,9 +417,9 @@ export function TaskEditDialog({
                 inputId: `task-edit-status-${task?.id ?? "pending"}`,
                 defaultValue: task?.status ?? "todo",
                 value: currentStatus,
-                options: taskStatuses.map((status) => ({
+                options: TASK_STATUSES.map((status) => ({
                   value: status,
-                  label: t(statusLabelKeys[status]),
+                  label: t(STATUS_LABEL_KEYS[status]),
                 })),
               }}
               fieldName="status"

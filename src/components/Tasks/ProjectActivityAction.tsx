@@ -331,7 +331,7 @@ export function ProjectActivityAction({
               border: 1,
               borderColor: "divider",
               borderRadius: 1.5,
-              bgcolor: "background.paper",
+              bgcolor: "var(--surface-level-3)",
             }}
           >
             <Typography variant="caption" fontWeight={700}>

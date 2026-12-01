@@ -124,7 +124,9 @@ export function ProjectActivityItem({
                 borderRadius: isOwnComment
                   ? "12px 12px 3px 12px"
                   : "12px 12px 12px 3px",
-                bgcolor: isOwnComment ? "primary.light" : "background.paper",
+                bgcolor: isOwnComment
+                  ? "primary.light"
+                  : "var(--surface-level-3)",
                 border: 1,
                 borderColor: isOwnComment ? "transparent" : "divider",
               }
@@ -226,7 +228,7 @@ export function ProjectActivityItem({
             zIndex: 1,
             minHeight: 28,
             opacity: isDetailsExpanded ? 1 : 0,
-            bgcolor: "background.paper",
+            bgcolor: "var(--surface-level-3)",
             boxShadow: 1,
             textTransform: "none",
             transition: "opacity 120ms ease",

@@ -26,16 +26,16 @@ export const BASE_THEME_COLORS: Record<
   >
 > = {
   light: {
-    background: "#f4f6f3",
-    surface: "#ffffff",
+    background: "#ffffff",
+    surface: "#f4f6f3",
     foreground: "#202925",
     muted: "#626d66",
     line: "#dce3dd",
     danger: "#b53d35",
   },
   dark: {
-    background: "#171e1b",
-    surface: "#202925",
+    background: "#121815",
+    surface: "#27332d",
     foreground: "#edf2ee",
     muted: "#a6b2aa",
     line: "#708176",

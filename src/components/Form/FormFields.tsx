@@ -33,8 +33,11 @@ function openNativePicker(inputId: string) {
 const menuProps = {
   PaperProps: {
     sx: {
-      backgroundColor: "var(--surface)",
+      backgroundColor: "var(--background)",
       color: "var(--foreground)",
+      "& .MuiMenuItem-root": {
+        backgroundColor: "var(--surface)",
+      },
       "& .MuiMenuItem-root:hover": {
         backgroundColor: "var(--brand-soft)",
       },
@@ -83,7 +86,8 @@ export function FormSelectField<
           className={className}
           MenuProps={menuProps}
           sx={{
-            backgroundColor: "var(--field-tint, var(--surface))",
+            backgroundColor:
+              "var(--field-tint, var(--field-surface, var(--surface)))",
             color: "var(--field-ink, var(--foreground))",
             ".MuiOutlinedInput-notchedOutline": {
               borderColor: "var(--field-line, var(--line))",
@@ -128,7 +132,7 @@ export function FormDueDateFields<
 
   const inputSx = {
     "& .MuiInputBase-root": {
-      backgroundColor: "var(--surface)",
+      backgroundColor: "var(--field-surface, var(--surface))",
       color: "var(--foreground)",
     },
     "& .MuiInputLabel-root": { color: "var(--muted)" },

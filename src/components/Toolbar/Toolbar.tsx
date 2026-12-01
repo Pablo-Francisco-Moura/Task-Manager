@@ -125,8 +125,11 @@ export function Toolbar({
           MenuProps={{
             PaperProps: {
               sx: {
-                backgroundColor: "var(--surface)",
+                backgroundColor: "var(--background)",
                 color: "var(--foreground)",
+                "& .MuiMenuItem-root": {
+                  backgroundColor: "var(--surface)",
+                },
                 "& .MuiMenuItem-root:hover": {
                   backgroundColor: "var(--brand-soft)",
                 },

@@ -190,7 +190,13 @@ export function ProjectActivityDrawer({ open, projectId, onClose }: IProps) {
         },
       }}
     >
-      <Stack sx={{ height: "100%" }}>
+      <Stack
+        sx={{
+          height: "100%",
+          bgcolor: "var(--surface)",
+          "--field-surface": "var(--surface-level-3)",
+        }}
+      >
         <ConfirmDialog
           open={commentToDelete !== null}
           title={t("activity.confirmDeleteTitle")}
@@ -211,7 +217,7 @@ export function ProjectActivityDrawer({ open, projectId, onClose }: IProps) {
                     : "12px 12px 12px 3px",
                   bgcolor: commentToDelete.isOwn
                     ? "primary.light"
-                    : "background.paper",
+                    : "var(--surface-level-3)",
                   border: 1,
                   borderColor: commentToDelete.isOwn
                     ? "transparent"
@@ -283,7 +289,13 @@ export function ProjectActivityDrawer({ open, projectId, onClose }: IProps) {
         ) : null}
         <Stack
           ref={activityListRef}
-          sx={{ flex: 1, overflowY: "auto", px: 2, py: 1 }}
+          sx={{
+            flex: 1,
+            overflowY: "auto",
+            px: 2,
+            py: 1,
+            bgcolor: "var(--surface)",
+          }}
         >
           {isLoading ? (
             <Stack alignItems="center" sx={{ py: 4 }}>

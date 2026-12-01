@@ -1,4 +1,6 @@
 .form {
+  --field-surface: var(--surface-level-3);
+
   display: flex;
   width: min(32rem, calc(100vw - 2rem));
   flex-direction: column;
@@ -27,7 +29,7 @@
   min-height: 2.75rem;
   border: 1px solid var(--line);
   border-radius: 5px;
-  background: var(--surface);
+  background: var(--surface-level-3);
   padding: 0.65rem 0.75rem;
   color: var(--foreground);
 }

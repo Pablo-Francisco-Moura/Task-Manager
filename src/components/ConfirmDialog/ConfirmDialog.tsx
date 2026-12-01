@@ -98,7 +98,7 @@ export function ConfirmDialog({
                           py: 0.75,
                           border: "1px solid var(--line)",
                           borderRadius: 1,
-                          backgroundColor: "var(--background)",
+                          backgroundColor: "var(--surface-level-3)",
                         }}
                       >
                         <ListItemText

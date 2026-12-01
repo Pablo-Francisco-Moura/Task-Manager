@@ -9,8 +9,6 @@ import { useTranslation } from "react-i18next";
 import { TaskPriorityBadge } from "@/components/TaskPriorityBadge";
 import { formatTaskDueDate, isTaskDueDateOverdue } from "@/utils/taskDueDate";
 import type { TypeLocalTask, TypeLocalTaskStatus } from "@/types/localData";
-import React from "react";
-import EditIcon from "@mui/icons-material/Edit";
 import DeleteIcon from "@mui/icons-material/Delete";
 import EventOutlinedIcon from "@mui/icons-material/EventOutlined";
 
@@ -39,6 +37,12 @@ export function Task({
 
   return (
     <li className="task-row">
+      <button
+        type="button"
+        className="task-open"
+        aria-label={t("task.open", { name: task.name })}
+        onClick={() => onEditClick(task)}
+      />
       <span className="task-position">{String(position).padStart(2, "0")}</span>
       <div className="task-copy">
         <span className="task-name">{task.name}</span>
@@ -60,6 +64,7 @@ export function Task({
         className="task-status-control"
         data-status={task.status}
         size="small"
+        onClick={(event) => event.stopPropagation()}
       >
         <Select
           value={task.status}
@@ -76,19 +81,13 @@ export function Task({
         </Select>
       </FormControl>
       <div className="task-row-actions">
-        <Tooltip arrow title={`${t("task.update.label")} ${task.name}`}>
-          <IconButton
-            aria-label={`${t("task.update.label")} ${task.name}`}
-            onClick={() => onEditClick(task)}
-            size="small"
-          >
-            <EditIcon fontSize="small" />
-          </IconButton>
-        </Tooltip>
         <Tooltip arrow title={`${t("task.delete.label")} ${task.name}`}>
           <IconButton
             aria-label={`${t("task.delete.label")} ${task.name}`}
-            onClick={() => onDeleteClick(task)}
+            onClick={(event) => {
+              event.stopPropagation();
+              onDeleteClick(task);
+            }}
             size="small"
           >
             <DeleteIcon fontSize="small" />

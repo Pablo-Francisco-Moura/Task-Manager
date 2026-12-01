@@ -1,0 +1,433 @@
+.drawerPaper {
+  width: min(70vw, 960px);
+  height: 100dvh;
+  max-height: none;
+  border-left: 1px solid color-mix(in srgb, var(--line) 55%, transparent);
+  border-radius: 14px 0 0 14px;
+  background: var(--background);
+  color: var(--foreground);
+  padding: 0.55rem;
+  box-shadow: -16px 0 48px rgba(0, 0, 0, 0.3);
+}
+
+.form {
+  --field-surface: var(--surface-level-3);
+
+  display: flex;
+  height: 100%;
+  min-height: 0;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--surface);
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  background: var(--surface);
+  padding: 1.5rem 1.75rem 1.1rem;
+}
+
+.closeButton {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+}
+
+.closeButton :global(.MuiIconButton-root) {
+  width: 2.4rem;
+  height: 2.4rem;
+  color: var(--muted);
+}
+
+.closeButton :global(.MuiIconButton-root:hover) {
+  background: transparent;
+  color: var(--danger-text);
+}
+
+.titleGroup {
+  min-width: 0;
+  flex: 1;
+}
+
+.eyebrow {
+  display: block;
+  margin-bottom: 0.3rem;
+  color: var(--muted);
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.titleInput {
+  min-width: 0;
+}
+
+.titleInput :global(.MuiInputBase-root) {
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  padding: 0.35rem 0.65rem;
+  transition: border-color 140ms ease;
+}
+
+.titleInput :global(.MuiInputBase-root:hover),
+.titleInput :global(.MuiInputBase-root.Mui-focused) {
+  border-color: var(--accent);
+}
+
+.titleInput :global(.MuiInputBase-input) {
+  padding: 0;
+}
+
+.titleActions {
+  display: flex;
+  align-items: center;
+  gap: 0.15rem;
+}
+
+.titleSave {
+  color: var(--accent);
+}
+
+.titleSave:hover {
+  background: color-mix(in srgb, var(--task-status-done-foreground) 14%, transparent);
+  color: var(--task-status-done-foreground);
+}
+
+.titleSave:disabled {
+  color: var(--muted);
+}
+
+.titleUndo {
+  color: var(--muted);
+}
+
+.titleUndo:hover {
+  background: color-mix(in srgb, var(--danger-text) 12%, transparent);
+  color: var(--danger-text);
+}
+
+.titleGroup .titleDisplay {
+  display: flex;
+  width: 100%;
+  height: 40px;
+  box-sizing: border-box;
+  align-items: center;
+  justify-content: space-between;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  padding: 0 0.5rem;
+  color: var(--foreground);
+  text-align: left;
+  transition:
+    background-color 160ms ease,
+    border-color 160ms ease;
+}
+
+.titleGroup .titleDisplay:hover,
+.titleGroup .titleDisplay:focus-visible {
+  border-color: color-mix(in srgb, var(--line) 65%, var(--foreground) 35%);
+  background: color-mix(in srgb, var(--surface) 88%, var(--accent) 12%);
+}
+
+.titleText {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 1.6rem;
+  font-weight: 700;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.titleEdit {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  margin-left: auto;
+  opacity: 0;
+  color: var(--accent);
+  transition: opacity 120ms ease;
+}
+
+.titleGroup .titleDisplay:hover .titleEdit,
+.titleGroup .titleDisplay:focus-visible .titleEdit {
+  opacity: 1;
+}
+
+.progress {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.3rem;
+  margin: 0 0.55rem;
+  border: 1px solid color-mix(in srgb, var(--line) 65%, transparent);
+  border-radius: 7px;
+  background: var(--surface-level-3);
+  padding: 0.75rem 0.8rem;
+}
+
+.progressStep {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  min-height: 2rem;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  background: var(--surface-level-4);
+  padding: 0.45rem 1rem 0.45rem 1.2rem;
+  color: var(--muted);
+  text-align: center;
+  cursor: pointer;
+  clip-path: polygon(
+    0 0,
+    calc(100% - 10px) 0,
+    100% 50%,
+    calc(100% - 10px) 100%,
+    0 100%,
+    10px 50%
+  );
+  transition:
+    background-color 140ms ease,
+    color 140ms ease;
+}
+
+.progressStep:first-child {
+  padding-left: 0.8rem;
+  clip-path: polygon(
+    0 0,
+    calc(100% - 10px) 0,
+    100% 50%,
+    calc(100% - 10px) 100%,
+    0 100%
+  );
+}
+
+.progressStep:disabled {
+  cursor: not-allowed;
+}
+
+.progressStep[data-complete="true"] {
+  color: var(--background);
+}
+
+.progress[data-current-status="todo"] .progressStep[data-complete="true"] {
+  background: var(--task-status-todo-foreground);
+}
+
+.progress[data-current-status="in_progress"]
+  .progressStep[data-complete="true"] {
+  background: var(--task-status-in-progress-foreground);
+}
+
+.progress[data-current-status="done"] .progressStep[data-complete="true"] {
+  background: var(--task-status-done-foreground);
+}
+
+.progressStep:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+.progressLabel {
+  overflow: hidden;
+  color: inherit;
+  font-size: 0.72rem;
+  font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.progressStep[data-current="true"] .progressLabel {
+  color: inherit;
+  font-weight: 800;
+}
+
+.progressStep:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.tabs {
+  flex: 0 0 auto;
+  margin: 0.55rem 0.55rem 0;
+  min-height: 3.25rem;
+  padding: 0 1.25rem;
+  border: 1px solid color-mix(in srgb, var(--line) 65%, transparent);
+  border-radius: 7px 7px 0 0;
+  background: var(--surface-level-3);
+}
+
+.tabs :global(.MuiTabs-flexContainer) {
+  gap: 0.25rem;
+}
+
+.tabs :global(.MuiTabs-scrollButtons) {
+  color: var(--muted);
+}
+
+.tabs :global(.MuiTabs-indicator) {
+  height: 2px;
+  background-color: #579dff;
+}
+
+.tabs :global(.MuiTab-root) {
+  min-width: 0;
+  min-height: 3.25rem;
+  flex-direction: row;
+  gap: 0.45rem;
+  padding: 0.7rem 0.9rem;
+  color: var(--muted);
+  font-size: 0.83rem;
+  font-weight: 650;
+  text-transform: none;
+  white-space: nowrap;
+}
+
+.tabs :global(.MuiTab-root .MuiSvgIcon-root) {
+  margin-bottom: 0;
+  font-size: 1.05rem;
+}
+
+.tabs :global(.MuiTab-root.Mui-selected) {
+  color: #579dff;
+}
+
+.content {
+  --field-surface: var(--surface-level-4);
+
+  display: grid;
+  min-height: 0;
+  flex: 1 1 auto;
+  align-content: start;
+  gap: 1rem;
+  overflow-y: auto;
+  margin: 0 0.55rem 0.55rem;
+  border: 1px solid color-mix(in srgb, var(--line) 65%, transparent);
+  border-top: 0;
+  border-radius: 0 0 7px 7px;
+  background: var(--surface-level-3);
+  padding: 1.25rem;
+}
+
+.panel {
+  display: grid;
+  min-height: 9rem;
+  align-content: start;
+  gap: 0.85rem;
+}
+
+.panel[hidden] {
+  display: none;
+}
+
+.error {
+  color: var(--danger-text);
+  font-size: 0.85rem;
+}
+
+.actions {
+  flex: 0 0 auto;
+  gap: 0.75rem;
+  margin: 0 0.55rem;
+  background: var(--surface);
+  padding: 0.75rem 1.25rem calc(0.75rem + env(safe-area-inset-bottom));
+}
+
+.cancel {
+  color: var(--muted);
+}
+
+.save {
+  min-width: 7rem;
+  background: var(--brand);
+  color: var(--brand-contrast);
+  font-weight: 700;
+}
+
+.save:hover {
+  background: var(--brand);
+  filter: brightness(1.08);
+}
+
+@media (max-width: 600px) {
+  .drawerPaper {
+    width: 100vw;
+    padding: 0.35rem;
+    border-radius: 0;
+  }
+
+  .header {
+    gap: 0.75rem;
+    padding: 1rem 0.85rem 0.85rem;
+  }
+
+  .progress {
+    gap: 0.2rem;
+    margin: 0 0.35rem;
+    padding: 0.6rem 0.45rem;
+  }
+
+  .progressStep {
+    min-height: 1.85rem;
+    padding-right: 0.75rem;
+    padding-left: 0.95rem;
+  }
+
+  .progressStep:first-child {
+    padding-left: 0.5rem;
+  }
+
+  .progressLabel {
+    font-size: 0.62rem;
+  }
+
+  .tabs :global(.MuiTab-root) {
+    min-height: 3rem;
+    gap: 0.3rem;
+    padding: 0.5rem 0.65rem;
+    font-size: 0.72rem;
+  }
+
+  .tabs {
+    margin: 0.55rem 0.35rem 0;
+  }
+
+  .tabs :global(.MuiTab-root .MuiSvgIcon-root) {
+    font-size: 0.95rem;
+  }
+
+  .content {
+    margin: 0 0.35rem 0.35rem;
+    padding: 0.85rem;
+  }
+
+  .actions {
+    margin: 0 0.35rem;
+    padding: 0.65rem 0.75rem calc(0.65rem + env(safe-area-inset-bottom));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .progressStep,
+  .titleDisplay,
+  .titleEdit {
+    transition: none;
+  }
+}
+
+@media (max-width: 600px) {
+  .titleText {
+    font-size: 1.25rem;
+  }
+}
+
+@media (hover: none) {
+  .titleEdit {
+    opacity: 1;
+  }
+}

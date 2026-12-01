@@ -306,7 +306,7 @@
   align-content: start;
   gap: 1rem;
   overflow-y: auto;
-  margin: 0 0.55rem 0.55rem;
+  margin: 0 0.55rem 1rem;
   border: 1px solid color-mix(in srgb, var(--line) 65%, transparent);
   border-top: 0;
   border-radius: 0 0 7px 7px;
@@ -402,7 +402,7 @@
   }
 
   .content {
-    margin: 0 0.35rem 0.35rem;
+    margin: 0 0.35rem 0.75rem;
     padding: 0.85rem;
   }
 

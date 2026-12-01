@@ -6,7 +6,11 @@ import { useTheme } from "@/components/Providers/ThemeProvider";
 import { useTranslation } from "react-i18next";
 import { FormControlLabel, Switch, Tooltip } from "@mui/material";
 
-export function ThemeSwitch() {
+interface IThemeSwitchProps {
+  label?: string;
+}
+
+export function ThemeSwitch({ label }: IThemeSwitchProps) {
   const { t } = useTranslation();
   const { theme: mode, toggleTheme } = useTheme();
 
@@ -16,7 +20,6 @@ export function ThemeSwitch() {
         width: 62,
         height: 34,
         padding: 7,
-        marginRight: -5,
         overflow: "visible",
         "& .MuiSwitch-switchBase": {
           margin: 1,
@@ -91,7 +94,20 @@ export function ThemeSwitch() {
       title={t(mode === "light" ? "theme.switchToDark" : "theme.switchToLight")}
     >
       <FormControlLabel
-        sx={{ m: 0 }}
+        className={label ? "profile-theme-toggle" : undefined}
+        label={label ?? ""}
+        labelPlacement={label ? "start" : "end"}
+        sx={
+          label
+            ? {
+                width: "100%",
+                  height: 40,
+                  minHeight: 40,
+                  justifyContent: "space-between",
+                  m: 0,
+                }
+            : { m: 0 }
+        }
         control={
           <StyleThemeSwitch
             checked={mode === "dark"}
@@ -99,7 +115,6 @@ export function ThemeSwitch() {
             slotProps={{ input: { "aria-label": t("theme.toggle") } }}
           />
         }
-        label=""
       />
     </Tooltip>
   );

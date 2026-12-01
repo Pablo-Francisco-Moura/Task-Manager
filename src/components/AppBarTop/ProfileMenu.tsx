@@ -1,12 +1,11 @@
 import {
   Box,
   Menu,
-  Stack,
   MenuItem,
-  IconButton,
   Typography,
   ListItemIcon,
   ListItemText,
+  ButtonBase,
 } from "@mui/material";
 import {
   ProfileWorkspaceSection,
@@ -21,6 +20,7 @@ import type {
 } from "@/types";
 import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
 import LogoutOutlinedIcon from "@mui/icons-material/LogoutOutlined";
+import styles from "./ProfileMenu.module.css";
 
 interface IProps {
   anchor: HTMLElement | null;
@@ -78,47 +78,30 @@ export function ProfileMenu({
       onClose={onClose}
       anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
       transformOrigin={{ vertical: "top", horizontal: "right" }}
+      slotProps={{
+        paper: { className: styles.menuPaper },
+        list: { className: styles.menuList },
+      }}
     >
-      <Box sx={{ minWidth: 240, px: 2, py: 1 }}>
+      <Box className={styles.profileHeader}>
         <Typography variant="overline" color="text.secondary">
           {accountSession ? t("profile.account") : t("profile.guest")}
         </Typography>
-        <Stack
-          className="profile-name-row"
-          direction="row"
-          alignItems="center"
-          spacing={1}
-          sx={{
-            "&:hover .profile-name-edit, &:focus-within .profile-name-edit": {
-              opacity: 1,
-              pointerEvents: "auto",
-            },
-          }}
+        <ButtonBase
+          className={styles.profileNameAction}
+          aria-label={t("profile.editName")}
+          title={t("profile.editName")}
+          onClick={onEditProfile}
         >
           <Typography variant="body1" sx={{ flex: 1 }} noWrap>
             {accountSession?.displayName ||
               guestProfile.displayName ||
               t("profile.unnamed")}
           </Typography>
-          <IconButton
-            className="profile-name-edit"
-            size="small"
-            aria-label={t("profile.editName")}
-            title={t("profile.editName")}
-            onClick={onEditProfile}
-            sx={{
-              opacity: 0,
-              pointerEvents: "none",
-              transition: "opacity 120ms ease",
-              "@media (hover: none)": {
-                opacity: 1,
-                pointerEvents: "auto",
-              },
-            }}
-          >
+          <Box className={styles.profileNameEdit}>
             <EditOutlinedIcon fontSize="small" />
-          </IconButton>
-        </Stack>
+          </Box>
+        </ButtonBase>
       </Box>
       {accountSession ? (
         <ProfileWorkspaceSection
@@ -150,7 +133,11 @@ export function ProfileMenu({
         }}
       />
       {accountSession ? (
-        <MenuItem onClick={onSignOut} disabled={isSigningOut}>
+        <MenuItem
+          className={styles.menuItem}
+          onClick={onSignOut}
+          disabled={isSigningOut}
+        >
           <ListItemIcon>
             <LogoutOutlinedIcon fontSize="small" />
           </ListItemIcon>
@@ -160,14 +147,20 @@ export function ProfileMenu({
         </MenuItem>
       ) : null}
       {!accountSession ? (
-        <MenuItem onClick={() => onOpenAccountDialog("signIn")}>
-          {t("account.signIn.button")}
-        </MenuItem>
-      ) : null}
-      {!accountSession ? (
-        <MenuItem onClick={() => onOpenAccountDialog("signUp")}>
-          {t("account.create.button")}
-        </MenuItem>
+        <Box className={styles.accountActions}>
+          <MenuItem
+            className={styles.menuItem}
+            onClick={() => onOpenAccountDialog("signIn")}
+          >
+            {t("account.signIn.button")}
+          </MenuItem>
+          <MenuItem
+            className={styles.menuItem}
+            onClick={() => onOpenAccountDialog("signUp")}
+          >
+            {t("account.create.button")}
+          </MenuItem>
+        </Box>
       ) : null}
     </Menu>
   );

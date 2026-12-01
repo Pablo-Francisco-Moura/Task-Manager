@@ -136,7 +136,7 @@
       "description": "Description"
     },
     "name": "Task Name",
-    "description": "Description (optional)",
+    "description": "Description",
     "enterDescription": "Add context for this task",
     "create": {
       "submit": "Register Task",
@@ -147,10 +147,12 @@
       "stepOptions": "Options"
     },
     "update": {
-      "label": "Edit Task",
+      "label": "Task",
       "error": "Error updating task!",
       "success": "Task updated successfully."
     },
+    "open": "Open task {{name}}",
+    "progress": "Task progress",
     "delete": {
       "label": "Delete Task",
       "confirm": "Are you sure you want to delete the task",
@@ -192,8 +194,7 @@
       "dateRequired": "Choose a date for the selected time."
     },
     "board": "Task board",
-    "dragHandle": "Move {{name}}",
-    "dragInstructions": "Focus a task's move button and press Space to pick it up. Use the arrow keys to move it, Space to place it, or Escape to cancel.",
+    "dragInstructions": "Focus a task and press Space to pick it up. Use the arrow keys to move it, Space to place it, or Escape to cancel.",
     "dragStarted": "{{name}} picked up.",
     "dragOver": "{{name}} over {{status}}.",
     "dragCompleted": "{{name}} moved to {{status}}.",

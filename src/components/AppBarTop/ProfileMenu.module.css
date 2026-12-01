@@ -1,0 +1,210 @@
+.menuPaper {
+  --profile-root: var(--background);
+  --profile-layer-one: var(--surface);
+
+  min-width: 16.5rem;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--line) 75%, transparent);
+  border-radius: 8px;
+  background: var(--profile-root);
+  color: var(--foreground);
+  scrollbar-width: none;
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.3);
+}
+
+.menuPaper::-webkit-scrollbar {
+  display: none;
+}
+
+.menuPaper:global(.MuiPaper-root) {
+  background-color: var(--profile-root);
+  background-image: none;
+  color: var(--foreground);
+}
+
+.menuList:global(.MuiList-root.MuiList-padding) {
+  padding: 0.5rem 0;
+}
+
+.profileHeader {
+  min-width: 16rem;
+  margin: 0 0.5rem 0.5rem;
+  border-radius: 6px;
+  background: var(--profile-layer-one);
+  padding: 0.5rem 1rem;
+}
+
+.profileNameAction {
+  display: flex;
+  width: 100%;
+  height: 40px;
+  box-sizing: border-box;
+  justify-content: space-between;
+  border-radius: 5px;
+  padding: 0 0.5rem;
+  color: inherit;
+  text-align: left;
+  transition: background-color 160ms ease;
+}
+
+.menuPaper .profileNameAction {
+  padding: 0 0.5rem;
+  border: 1px solid transparent;
+  border-radius: 5px;
+}
+
+.profileNameAction:hover,
+.profileNameAction:focus-visible {
+  background: color-mix(in srgb, var(--surface) 88%, var(--accent) 12%);
+}
+
+.profileNameEdit {
+  display: flex;
+  align-items: center;
+  opacity: 0;
+  color: var(--muted);
+  transition:
+    opacity 120ms ease,
+    color 160ms ease;
+}
+
+.profileNameAction:hover .profileNameEdit,
+.profileNameAction:focus-visible .profileNameEdit {
+  opacity: 1;
+  color: var(--accent);
+}
+
+.menuPaper :global(.profile-preference-row) {
+  display: flex;
+  width: 100%;
+  height: 40px;
+  box-sizing: border-box;
+  justify-content: space-between;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  padding: 0 0.5rem;
+  color: var(--foreground);
+  text-align: left;
+  transition:
+    background-color 160ms ease,
+    color 160ms ease;
+}
+
+.menuPaper :global(.profile-preference-row:hover),
+.menuPaper :global(.profile-preference-row:focus-visible) {
+  background: color-mix(in srgb, var(--surface) 88%, var(--accent) 12%);
+}
+
+.menuPaper :global(.profile-preference-label) {
+  display: flex;
+  flex: 1;
+  min-height: 32px;
+  justify-content: flex-start;
+  border-radius: 4px;
+  color: inherit;
+  text-align: left;
+}
+
+.menuPaper :global(.profile-preference-label:hover) {
+  background: transparent;
+}
+
+.menuPaper :global(.profile-color-row) {
+  cursor: pointer;
+}
+
+.menuPaper :global(.profile-color-row .MuiStack-root) {
+  color: var(--accent);
+}
+
+.menuPaper :global(.profile-theme-toggle) {
+  box-sizing: border-box;
+  height: 40px;
+  min-height: 40px;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  padding: 0 0.5rem;
+  transition: background-color 160ms ease;
+}
+
+.menuPaper :global(.profile-theme-toggle:hover) {
+  background: color-mix(in srgb, var(--surface) 88%, var(--accent) 12%);
+}
+
+.menuPaper .profileNameAction:hover,
+.menuPaper .profileNameAction:focus-visible,
+.menuPaper :global(.profile-preference-row:hover),
+.menuPaper :global(.profile-preference-row:focus-visible),
+.menuPaper :global(.profile-theme-toggle:hover),
+.menuPaper :global(.profile-theme-toggle:focus-visible),
+.menuPaper .accountActions :global(.MuiMenuItem-root:hover),
+.menuPaper .accountActions :global(.MuiMenuItem-root:focus-visible) {
+  border-color: color-mix(in srgb, var(--line) 65%, var(--foreground) 35%);
+}
+
+.menuPaper :global(.profile-preferences) {
+  margin: 0 0.5rem;
+  border-radius: 6px;
+  background: var(--profile-layer-one);
+}
+
+.menuPaper :global(.MuiDivider-root) {
+  border-color: color-mix(in srgb, var(--line) 72%, transparent);
+}
+
+.accountActions {
+  margin: 0.5rem 0.5rem 0;
+  border-radius: 6px;
+  background: var(--profile-layer-one);
+  padding: 0.75rem;
+}
+
+.menuPaper .accountActions :global(.MuiMenuItem-root) {
+  margin: 0.25rem;
+}
+
+.menuPaper :global(.MuiMenuItem-root) {
+  height: 40px;
+  min-height: 40px;
+  box-sizing: border-box;
+  margin: 0.08rem 0.15rem;
+  padding: 6px 8px;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  color: var(--foreground);
+  transition:
+    background-color 160ms ease,
+    color 160ms ease;
+}
+
+.menuPaper :global(.MuiMenuItem-root:hover),
+.menuPaper :global(.MuiMenuItem-root:focus-visible),
+.menuPaper :global(.MuiMenuItem-root.Mui-focusVisible) {
+  background: color-mix(in srgb, var(--surface) 88%, var(--accent) 12%);
+  color: var(--foreground);
+}
+
+.menuPaper :global(.MuiListItemIcon-root) {
+  min-width: 2rem;
+  color: var(--muted);
+}
+
+.menuPaper :global(.MuiMenuItem-root:hover .MuiListItemIcon-root) {
+  color: var(--accent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .menuPaper :global(.MuiMenuItem-root),
+  .profileNameAction,
+  .profileNameEdit,
+  .menuPaper :global(.profile-preference-row),
+  .menuPaper :global(.profile-theme-toggle) {
+    transition: none;
+  }
+}
+
+@media (hover: none) {
+  .profileNameEdit {
+    opacity: 1;
+  }
+}

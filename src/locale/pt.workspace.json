@@ -136,7 +136,7 @@
       "description": "Descrição"
     },
     "name": "Nome da Tarefa",
-    "description": "Descrição (opcional)",
+    "description": "Descrição",
     "enterDescription": "Adicione contexto para esta tarefa",
     "create": {
       "submit": "Cadastrar Tarefa",
@@ -147,10 +147,12 @@
       "stepOptions": "Opções"
     },
     "update": {
-      "label": "Editar tarefa",
+      "label": "Tarefa",
       "error": "Erro ao atualizar tarefa!",
       "success": "Tarefa atualizada com sucesso."
     },
+    "open": "Abrir tarefa {{name}}",
+    "progress": "Progresso da tarefa",
     "delete": {
       "label": "Deletar tarefa",
       "confirm": "Tem certeza que deseja deletar a tarefa",
@@ -192,8 +194,7 @@
       "dateRequired": "Escolha uma data para o horário selecionado."
     },
     "board": "Quadro de tarefas",
-    "dragHandle": "Mover {{name}}",
-    "dragInstructions": "Foque o botão de mover da tarefa e pressione Espaço para selecioná-la. Use as setas para movê-la, Espaço para soltá-la ou Escape para cancelar.",
+    "dragInstructions": "Foque uma tarefa e pressione Espaço para selecioná-la. Use as setas para movê-la, Espaço para soltá-la ou Escape para cancelar.",
     "dragStarted": "{{name}} selecionada.",
     "dragOver": "{{name}} sobre {{status}}.",
     "dragCompleted": "{{name}} movida para {{status}}.",

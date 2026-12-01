@@ -4,9 +4,15 @@
 
 :root {
   color-scheme: light;
-  --background: #f4f6f3;
+  --background: #ffffff;
   --foreground: #202925;
-  --surface: #ffffff;
+  --surface: #f4f6f3;
+  --surface-level-3: color-mix(in srgb, var(--surface) 90%, var(--foreground));
+  --surface-level-4: color-mix(
+    in srgb,
+    var(--surface-level-3) 85%,
+    var(--foreground)
+  );
   --muted: #626d66;
   --line: #dce3dd;
   --accent: #2d43b4;
@@ -32,9 +38,9 @@
 
 html.dark {
   color-scheme: dark;
-  --background: #171e1b;
+  --background: #121815;
   --foreground: #edf2ee;
-  --surface: #202925;
+  --surface: #27332d;
   --muted: #a6b2aa;
   --line: #708176;
   --accent: #7788dd;

@@ -3,6 +3,9 @@ import { useMainStore } from "@/store/mainStore";
 import { useTranslation } from "react-i18next";
 import { useProjectStore } from "@/store/projectStore";
 import styles from "./TabBar.module.css";
+import FolderOutlinedIcon from "@mui/icons-material/FolderOutlined";
+import ChecklistOutlinedIcon from "@mui/icons-material/ChecklistOutlined";
+import GroupsOutlinedIcon from "@mui/icons-material/GroupsOutlined";
 
 export function TabBar() {
   const selectedTab = useMainStore((s) => s.selectedTab);
@@ -14,10 +17,11 @@ export function TabBar() {
   return (
     <nav
       aria-label={t("navigation.mainLabel")}
-      className={`${styles.navigation} app-nav mt-6 flex w-full items-center gap-2 border-b`}
+      className={`${styles.navigation} app-nav`}
     >
       <TabButton
         label={t("navigation.projects")}
+        icon={<FolderOutlinedIcon />}
         onClick={() => setSelectedTab("project")}
         selected={
           selectedTab === "project" ||
@@ -26,12 +30,14 @@ export function TabBar() {
       />
       <TabButton
         label={t("navigation.tasks")}
+        icon={<ChecklistOutlinedIcon />}
         onClick={() => setSelectedTab("task")}
         selected={selectedTab === "task"}
       />
       {activeWorkspaceId ? (
         <TabButton
           label={t("navigation.members")}
+          icon={<GroupsOutlinedIcon />}
           onClick={() => setSelectedTab("members")}
           selected={selectedTab === "members"}
         />

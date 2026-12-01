@@ -45,11 +45,27 @@ export function createMuiTheme(
       borderRadius: 5,
     },
     components: {
+      MuiPaper: {
+        styleOverrides: {
+          root: {
+            backgroundImage: "none",
+          },
+        },
+      },
       MuiDialog: {
         styleOverrides: {
           paper: {
-            backgroundColor: "var(--surface)",
+            backgroundColor: "var(--background)",
             color: "var(--foreground)",
+          },
+          root: {
+            "& .MuiDialogTitle-root, & .MuiDialogContent-root, & .MuiDialogActions-root":
+              {
+                backgroundColor: "var(--surface)",
+              },
+            "& .MuiDialogContent-root": {
+              "--field-surface": "var(--surface-level-3)",
+            },
           },
         },
       },
@@ -71,7 +87,7 @@ export function createMuiTheme(
       MuiMenu: {
         styleOverrides: {
           paper: {
-            backgroundColor: "var(--surface)",
+            backgroundColor: "var(--background)",
             color: "var(--foreground)",
           },
         },
@@ -80,14 +96,23 @@ export function createMuiTheme(
         styleOverrides: {
           root: {
             color: "var(--foreground)",
+            backgroundColor: "var(--surface)",
             "&:hover": { backgroundColor: "var(--brand-soft)" },
+          },
+        },
+      },
+      MuiDrawer: {
+        styleOverrides: {
+          paper: {
+            backgroundColor: "var(--background)",
+            color: "var(--foreground)",
           },
         },
       },
       MuiOutlinedInput: {
         styleOverrides: {
           root: {
-            backgroundColor: "var(--surface)",
+            backgroundColor: "var(--field-surface, var(--surface))",
             color: "var(--foreground)",
             "&:hover .MuiOutlinedInput-notchedOutline": {
               borderColor: "var(--accent)",

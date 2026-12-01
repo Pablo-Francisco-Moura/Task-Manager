@@ -2,16 +2,23 @@ import {
   useSensor,
   useSensors,
   DndContext,
+  DragOverlay,
   PointerSensor,
   KeyboardSensor,
   closestCorners,
 } from "@dnd-kit/core";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { TaskCardPreview } from "./SortableTaskCard";
 import { TaskStatusColumn } from "./TaskStatusColumn";
 import { getColumnStatus, groupTasks } from "./taskBoard.utils";
 import { statusLabelKeys, taskStatuses } from "@/constants";
 import { arrayMove, sortableKeyboardCoordinates } from "@dnd-kit/sortable";
-import type { DragEndEvent, UniqueIdentifier } from "@dnd-kit/core";
+import type {
+  DragEndEvent,
+  DragStartEvent,
+  UniqueIdentifier,
+} from "@dnd-kit/core";
 import type { TypeLocalTask, TypeLocalTaskStatus } from "@/types/localData";
 import styles from "./TaskBoard.module.css";
 
@@ -34,6 +41,7 @@ export function TaskBoard({
   onReorder,
 }: IProps) {
   const { t } = useTranslation();
+  const [activeTaskId, setActiveTaskId] = useState<number | null>(null);
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
     useSensor(KeyboardSensor, {
@@ -54,6 +62,7 @@ export function TaskBoard({
     status ? t(statusLabelKeys[status]) : "";
 
   const onDragEnd = ({ active, over }: DragEndEvent) => {
+    setActiveTaskId(null);
     if (!over || isSaving) return;
 
     const taskId = Number(active.id);
@@ -93,12 +102,17 @@ export function TaskBoard({
 
     onReorder(nextIdsByStatus, taskId);
   };
+  const activeTask = tasks.find((task) => task.id === activeTaskId);
+  const onDragStart = ({ active }: DragStartEvent) =>
+    setActiveTaskId(Number(active.id));
 
   return (
     <DndContext
       sensors={sensors}
       collisionDetection={closestCorners}
+      onDragStart={onDragStart}
       onDragEnd={onDragEnd}
+      onDragCancel={() => setActiveTaskId(null)}
       accessibility={{
         screenReaderInstructions: {
           draggable: t("task.dragInstructions"),
@@ -147,6 +161,9 @@ export function TaskBoard({
           );
         })}
       </div>
+      <DragOverlay>
+        {activeTask ? <TaskCardPreview task={activeTask} /> : null}
+      </DragOverlay>
     </DndContext>
   );
 }

@@ -9,6 +9,7 @@ import {
   IconButton,
   FormControl,
   ButtonGroup,
+  ButtonBase,
 } from "@mui/material";
 import { ThemeSwitch } from "../ThemeSwitch";
 import { useTranslation } from "react-i18next";
@@ -172,64 +173,66 @@ export function ProfilePreferencesSection({
   const { t } = useTranslation();
 
   return (
-    <>
-      <Divider sx={{ my: 1 }} />
-      <Box sx={{ minWidth: 240, px: 2, py: 1 }}>
-        <Typography variant="overline" color="text.secondary">
-          {t("profile.preferences")}
-        </Typography>
-        <Stack
-          direction="row"
-          alignItems="center"
-          justifyContent="space-between"
-          spacing={1}
-          sx={{ mt: 0.5 }}
+    <Box
+      className="profile-preferences"
+      sx={{ minWidth: 240, px: 2, py: 0.65 }}
+    >
+      <Typography variant="overline" color="text.secondary">
+        {t("profile.preferences")}
+      </Typography>
+      <Stack
+        className="profile-preference-row profile-language-row"
+        direction="row"
+        alignItems="center"
+        justifyContent="space-between"
+        spacing={1}
+        onClick={() => onSelectLanguage(language === "pt" ? "en" : "pt")}
+        sx={{ mt: 0.5 }}
+      >
+        <ButtonBase
+          className="profile-preference-label"
+          onClick={(event) => {
+            event.stopPropagation();
+            onSelectLanguage(language === "pt" ? "en" : "pt");
+          }}
         >
-          <Typography variant="body2">{t("app.language")}</Typography>
-          <ButtonGroup size="small" aria-label={t("app.language")}>
-            <Button
-              aria-pressed={language === "pt"}
-              onClick={() => onSelectLanguage("pt")}
-              variant={language === "pt" ? "contained" : "outlined"}
-            >
-              PT
-            </Button>
-            <Button
-              aria-pressed={language === "en"}
-              onClick={() => onSelectLanguage("en")}
-              variant={language === "en" ? "contained" : "outlined"}
-            >
-              EN
-            </Button>
-          </ButtonGroup>
-        </Stack>
-        <Stack
-          direction="row"
-          alignItems="center"
-          justifyContent="space-between"
-          spacing={1}
-          sx={{ mt: 1 }}
+          <Typography variant="body1">{t("app.language")}</Typography>
+        </ButtonBase>
+        <ButtonGroup
+          size="small"
+          aria-label={t("app.language")}
+          onClick={(event) => event.stopPropagation()}
         >
-          <Typography variant="body2">{t("theme.label")}</Typography>
-          <ThemeSwitch />
-        </Stack>
-        <Stack
-          direction="row"
-          alignItems="center"
-          justifyContent="space-between"
-          spacing={1}
-          sx={{ mt: 1 }}
-        >
-          <Typography variant="body2">{t("colors.label")}</Typography>
           <Button
-            size="small"
-            startIcon={<PaletteOutlinedIcon />}
-            onClick={onOpenColorSettings}
+            aria-pressed={language === "pt"}
+            onClick={() => onSelectLanguage("pt")}
+            variant={language === "pt" ? "contained" : "outlined"}
           >
-            {t("colors.customize")}
+            PT
           </Button>
-        </Stack>
+          <Button
+            aria-pressed={language === "en"}
+            onClick={() => onSelectLanguage("en")}
+            variant={language === "en" ? "contained" : "outlined"}
+          >
+            EN
+          </Button>
+        </ButtonGroup>
+      </Stack>
+      <Box sx={{ mt: 1 }}>
+        <ThemeSwitch label={t("theme.label")} />
       </Box>
-    </>
+      <ButtonBase
+        className="profile-preference-row profile-color-row"
+        onClick={onOpenColorSettings}
+        sx={{ mt: 1 }}
+      >
+        <Typography variant="body1">{t("colors.label")}</Typography>
+        <Stack direction="row" spacing={0.75} alignItems="center">
+          <PaletteOutlinedIcon fontSize="small" />
+          <Typography variant="button">{t("colors.customize")}</Typography>
+        </Stack>
+      </ButtonBase>
+    </Box>
   );
 }

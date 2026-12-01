@@ -86,7 +86,7 @@ export function ColorSettingsDialog({
           padding: 2,
           border: "1px solid var(--line)",
           borderRadius: 6,
-          background: "var(--surface)",
+          background: "var(--surface-level-3)",
           cursor: "pointer",
         }}
       />

@@ -9,7 +9,7 @@ export function MainScreen() {
       className={`${styles.shell} app-shell w-full overflow-x-hidden transition-colors`}
     >
       <AppBarTop />
-      <main className="app-main flex w-full flex-1 flex-col px-4">
+      <main className="app-main flex w-full flex-1">
         <MainWorkspace />
       </main>
       <FeedbackSnackbar />

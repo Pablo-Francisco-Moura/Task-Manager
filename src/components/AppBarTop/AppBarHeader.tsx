@@ -27,9 +27,9 @@ export function AppBarHeader({
 
   return (
     <header className={`${styles.header} app-header w-full transition-colors`}>
-      <div className="app-header-inner flex w-full items-center justify-between px-4 py-4">
+      <div className="app-header-inner flex w-full items-center justify-between px-4 py-2">
         <div className="flex min-w-0 items-center gap-3">
-          <BrandIcon className="app-brand-mark h-10 w-10 shrink-0" />
+          <BrandIcon className="app-brand-mark h-8 w-8 shrink-0" size={32} />
           <div className="flex min-w-0 flex-col">
             <h1 className="app-brand-title truncate">{t("app.title")}</h1>
             {accountSession ? (

@@ -1,6 +1,6 @@
 .workspace :global(.screen-content) {
   width: 100%;
-  padding: 2.5rem 0 1rem;
+  padding: 1.5rem 0 1rem;
 }
 
 .workspace :global(.screen-heading),
@@ -116,7 +116,7 @@
 
 @media (max-width: 640px) {
   .workspace :global(.screen-content) {
-    padding-top: 1.75rem;
+    padding-top: 1.1rem;
   }
 
   .workspace :global(.screen-heading),
@@ -144,9 +144,10 @@
 }
 .workspace {
   display: flex;
+  width: 100%;
   min-height: 0;
   flex: 1;
-  flex-direction: column;
+  flex-direction: row;
 }
 
 .content {
@@ -156,6 +157,7 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-gutter: stable;
+  padding: 0 1rem;
 }
 
 .content::-webkit-scrollbar {
@@ -173,4 +175,14 @@
 .content::-webkit-scrollbar-thumb:hover {
   background: var(--scrollbar-thumb-hover);
   background-clip: padding-box;
+}
+
+@media (max-width: 640px) {
+  .workspace {
+    flex-direction: column;
+  }
+
+  .content {
+    padding: 0 0.75rem;
+  }
 }

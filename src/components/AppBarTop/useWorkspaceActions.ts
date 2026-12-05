@@ -17,7 +17,6 @@ interface IProps {
   accountWorkspaces: TypeWorkspaceMembership[];
   activeWorkspaceId: string | null;
   workspaceToDelete: TypeWorkspaceMembership | null;
-  renamedWorkspaceName: string;
   setProfileAnchor: (anchor: HTMLElement | null) => void;
   setWorkspaceError: (error: string | null) => void;
   setAccountSession: (session: TypeAccountSessionState) => void;
@@ -29,11 +28,8 @@ interface IProps {
   setWorkspaceToDelete: (workspace: TypeWorkspaceMembership | null) => void;
   setIsCreatingWorkspace: (loading: boolean) => void;
   setIsDeletingWorkspace: (loading: boolean) => void;
-  setIsRenamingWorkspace: (loading: boolean) => void;
-  setRenamedWorkspaceName: (name: string) => void;
   setSwitchingWorkspaceId: (workspaceId: string | null) => void;
   setIsCreateWorkspaceOpen: (open: boolean) => void;
-  setIsRenameWorkspaceOpen: (open: boolean) => void;
 }
 
 export function useWorkspaceActions({
@@ -42,7 +38,6 @@ export function useWorkspaceActions({
   workspaceToDelete,
   accountWorkspaces,
   activeWorkspaceId,
-  renamedWorkspaceName,
   setProfileAnchor,
   setAccountSession,
   setWorkspaceError,
@@ -52,11 +47,8 @@ export function useWorkspaceActions({
   setWorkspaceToDelete,
   setIsCreatingWorkspace,
   setIsDeletingWorkspace,
-  setIsRenamingWorkspace,
-  setRenamedWorkspaceName,
   setSwitchingWorkspaceId,
   setIsCreateWorkspaceOpen,
-  setIsRenameWorkspaceOpen,
 }: IProps) {
   const { t } = useTranslation();
   const router = useRouter();
@@ -219,14 +211,13 @@ export function useWorkspaceActions({
     }
   };
 
-  const renameWorkspace = async () => {
+  const renameWorkspace = async (workspaceName: string): Promise<boolean> => {
     const activeWorkspace = accountWorkspaces.find(
       (workspace) => workspace.id === activeWorkspaceId,
     );
-    const name = renamedWorkspaceName.trim();
-    if (!activeWorkspace || !name) return;
+    const name = workspaceName.trim();
+    if (!activeWorkspace || !name || !accountSession) return false;
 
-    setIsRenamingWorkspace(true);
     setWorkspaceError(null);
     try {
       const payload = await accountWorkspaceRequest<{
@@ -236,7 +227,7 @@ export function useWorkspaceActions({
         body: JSON.stringify({ name }),
       });
       const nextSession = {
-        ...accountSession!,
+        ...accountSession,
         workspaceName: payload.workspace.name,
       };
       persistAccountSession(nextSession);
@@ -247,8 +238,7 @@ export function useWorkspaceActions({
         ),
       );
       router.replace(workspaceUrl(payload.workspace));
-      setIsRenameWorkspaceOpen(false);
-      setRenamedWorkspaceName("");
+      return true;
     } catch (error) {
       if (!isAccountSessionExpired(error)) {
         setWorkspaceError(
@@ -257,8 +247,7 @@ export function useWorkspaceActions({
             : t("account.workspaceRenameError"),
         );
       }
-    } finally {
-      setIsRenamingWorkspace(false);
+      return false;
     }
   };
 

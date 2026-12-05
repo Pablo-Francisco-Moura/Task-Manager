@@ -20,57 +20,35 @@ import type { TypeWorkspaceMembership } from "@/types";
 interface IProps {
   children: ReactNode;
   newWorkspaceName: string;
-  isEditProfileOpen: boolean;
-  editedProfileName: string;
   workspaceToDelete: TypeWorkspaceMembership | null;
   isImportDialogOpen: boolean;
   isDeletingWorkspace: boolean;
   isCreatingWorkspace: boolean;
-  isRenamingWorkspace: boolean;
-  renamedWorkspaceName: string;
   isResettingWorkspace: boolean;
-  isRenameWorkspaceOpen: boolean;
   isCreateWorkspaceOpen: boolean;
   onCreateWorkspace: () => void;
-  onRenameWorkspace: () => void;
   onDeleteWorkspace: () => void;
-  onSaveGuestProfile: () => void;
-  onCloseEditProfile: () => void;
   onCloseImportDialog: (status: "imported" | "dismissed") => void;
   onCloseCreateWorkspace: () => void;
-  onCloseRenameWorkspace: () => void;
   onCloseDeleteWorkspace: () => void;
   onNewWorkspaceNameChange: (name: string) => void;
-  onEditedProfileNameChange: (name: string) => void;
-  onRenamedWorkspaceNameChange: (name: string) => void;
 }
 
 export function AppBarDialogs({
   children,
   newWorkspaceName,
-  isEditProfileOpen,
-  editedProfileName,
   workspaceToDelete,
   isImportDialogOpen,
   isDeletingWorkspace,
   isCreatingWorkspace,
-  isRenamingWorkspace,
   isResettingWorkspace,
-  renamedWorkspaceName,
-  isRenameWorkspaceOpen,
   isCreateWorkspaceOpen,
   onCreateWorkspace,
-  onRenameWorkspace,
   onDeleteWorkspace,
-  onSaveGuestProfile,
-  onCloseEditProfile,
   onCloseImportDialog,
-  onCloseRenameWorkspace,
   onCloseCreateWorkspace,
   onCloseDeleteWorkspace,
   onNewWorkspaceNameChange,
-  onEditedProfileNameChange,
-  onRenamedWorkspaceNameChange,
 }: IProps) {
   const { t } = useTranslation();
 
@@ -163,46 +141,6 @@ export function AppBarDialogs({
         </DialogActions>
       </Dialog>
       <Dialog
-        open={isRenameWorkspaceOpen}
-        onClose={() => !isRenamingWorkspace && onCloseRenameWorkspace()}
-        fullWidth
-        maxWidth="xs"
-      >
-        <DialogTitle>{t("account.workspaceRenameTitle")}</DialogTitle>
-        <DialogContent>
-          <TextField
-            autoFocus
-            fullWidth
-            margin="dense"
-            label={t("account.workspaceName")}
-            value={renamedWorkspaceName}
-            onChange={(event) =>
-              onRenamedWorkspaceNameChange(event.target.value)
-            }
-            onKeyDown={(event) => {
-              if (event.key === "Enter") onRenameWorkspace();
-            }}
-          />
-        </DialogContent>
-        <DialogActions>
-          <Button
-            onClick={onCloseRenameWorkspace}
-            disabled={isRenamingWorkspace}
-          >
-            {t("common.cancel")}
-          </Button>
-          <Button
-            variant="contained"
-            onClick={onRenameWorkspace}
-            disabled={isRenamingWorkspace || !renamedWorkspaceName.trim()}
-          >
-            {isRenamingWorkspace
-              ? t("common.saving")
-              : t("account.workspaceRename")}
-          </Button>
-        </DialogActions>
-      </Dialog>
-      <Dialog
         open={workspaceToDelete !== null}
         onClose={() => !isDeletingWorkspace && onCloseDeleteWorkspace()}
         fullWidth
@@ -236,33 +174,6 @@ export function AppBarDialogs({
         </DialogActions>
       </Dialog>
       {children}
-      <Dialog
-        open={isEditProfileOpen}
-        onClose={onCloseEditProfile}
-        fullWidth
-        maxWidth="xs"
-      >
-        <DialogTitle>{t("profile.editTitle")}</DialogTitle>
-        <DialogContent>
-          <TextField
-            autoFocus
-            fullWidth
-            margin="dense"
-            label={t("account.displayName")}
-            value={editedProfileName}
-            onChange={(event) => onEditedProfileNameChange(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === "Enter") onSaveGuestProfile();
-            }}
-          />
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={onCloseEditProfile}>{t("common.cancel")}</Button>
-          <Button variant="contained" onClick={onSaveGuestProfile}>
-            {t("common.save")}
-          </Button>
-        </DialogActions>
-      </Dialog>
       {isResettingWorkspace ? (
         <Box
           role="status"

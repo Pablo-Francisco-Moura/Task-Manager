@@ -77,25 +77,14 @@ export function AppBarTop() {
   const profileActions = useProfileActions({
     accountSession,
     setAccountSession,
-    guestProfile,
     setGuestProfile,
     setWorkspaceError,
   });
-  const {
-    isEditProfileOpen,
-    editedProfileName,
-    setEditedProfileName,
-    openEditProfile,
-    closeEditProfile,
-    saveProfileName,
-  } = profileActions;
+  const { saveProfileName } = profileActions;
   const [isCreateWorkspaceOpen, setIsCreateWorkspaceOpen] = useState(false);
   const [isInviteDialogOpen, setIsInviteDialogOpen] = useState(false);
   const [newWorkspaceName, setNewWorkspaceName] = useState("");
   const [isCreatingWorkspace, setIsCreatingWorkspace] = useState(false);
-  const [isRenameWorkspaceOpen, setIsRenameWorkspaceOpen] = useState(false);
-  const [renamedWorkspaceName, setRenamedWorkspaceName] = useState("");
-  const [isRenamingWorkspace, setIsRenamingWorkspace] = useState(false);
   const [workspaceToDelete, setWorkspaceToDelete] =
     useState<TypeWorkspaceMembership | null>(null);
   const [isDeletingWorkspace, setIsDeletingWorkspace] = useState(false);
@@ -111,16 +100,12 @@ export function AppBarTop() {
     setActiveWorkspaceId,
     newWorkspaceName,
     setNewWorkspaceName,
-    renamedWorkspaceName,
-    setRenamedWorkspaceName,
     workspaceToDelete,
     setWorkspaceToDelete,
     setIsCreateWorkspaceOpen,
-    setIsRenameWorkspaceOpen,
     setSwitchingWorkspaceId,
     setIsCreatingWorkspace,
     setIsDeletingWorkspace,
-    setIsRenamingWorkspace,
     setProfileAnchor,
     setWorkspaceError,
   });
@@ -139,7 +124,6 @@ export function AppBarTop() {
     setWorkspaceToDelete,
     resetAccountForm,
     closeCreateAccountDialog,
-    closeEditProfile,
   });
   signOutActionRef.current = signOut;
 
@@ -217,21 +201,10 @@ export function AppBarTop() {
         onNewWorkspaceNameChange={setNewWorkspaceName}
         onCreateWorkspace={() => void createWorkspace()}
         onCloseCreateWorkspace={() => setIsCreateWorkspaceOpen(false)}
-        isRenameWorkspaceOpen={isRenameWorkspaceOpen}
-        isRenamingWorkspace={isRenamingWorkspace}
-        renamedWorkspaceName={renamedWorkspaceName}
-        onRenamedWorkspaceNameChange={setRenamedWorkspaceName}
-        onRenameWorkspace={() => void renameWorkspace()}
-        onCloseRenameWorkspace={() => setIsRenameWorkspaceOpen(false)}
         workspaceToDelete={workspaceToDelete}
         isDeletingWorkspace={isDeletingWorkspace}
         onDeleteWorkspace={() => void deleteWorkspace()}
         onCloseDeleteWorkspace={() => setWorkspaceToDelete(null)}
-        isEditProfileOpen={isEditProfileOpen}
-        editedProfileName={editedProfileName}
-        onEditedProfileNameChange={setEditedProfileName}
-        onSaveGuestProfile={saveProfileName}
-        onCloseEditProfile={closeEditProfile}
         isResettingWorkspace={isResettingWorkspace}
       >
         <ProfileMenu
@@ -246,21 +219,14 @@ export function AppBarTop() {
           isSigningOut={isSigningOut}
           language={language}
           onClose={() => setProfileAnchor(null)}
-          onEditProfile={() => {
-            setProfileAnchor(null);
-            openEditProfile();
-          }}
+          onSaveProfileName={saveProfileName}
           onSwitchWorkspace={(workspaceId) => void switchWorkspace(workspaceId)}
           onCreateWorkspace={() => {
             setNewWorkspaceName("");
             setProfileAnchor(null);
             setIsCreateWorkspaceOpen(true);
           }}
-          onRenameWorkspace={() => {
-            setRenamedWorkspaceName(accountSession?.workspaceName ?? "");
-            setProfileAnchor(null);
-            setIsRenameWorkspaceOpen(true);
-          }}
+          onRenameWorkspace={renameWorkspace}
           onDeleteWorkspace={(workspace) => {
             setProfileAnchor(null);
             setWorkspaceToDelete(workspace);

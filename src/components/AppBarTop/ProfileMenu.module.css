@@ -34,6 +34,14 @@
   padding: 0.5rem 1rem;
 }
 
+.menuPaper :global(.profile-workspace) {
+  min-width: 16rem;
+  margin: 0 0.5rem 0.5rem;
+  border-radius: 6px;
+  background: var(--profile-layer-one);
+  padding: 0.5rem 1rem;
+}
+
 .profileNameAction {
   display: flex;
   width: 100%;
@@ -72,6 +80,55 @@
 .profileNameAction:focus-visible .profileNameEdit {
   opacity: 1;
   color: var(--accent);
+}
+
+.profileNameForm,
+.profileNameInput {
+  width: 100%;
+  min-width: 0;
+}
+
+.menuPaper .profileNameInput :global(.MuiInputBase-root) {
+  min-height: 40px;
+  box-sizing: border-box;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: var(--surface-level-3);
+  padding: 0 0.45rem;
+  transition: border-color 140ms ease;
+}
+
+.menuPaper .profileNameInput :global(.MuiInputBase-root:hover),
+.menuPaper .profileNameInput :global(.MuiInputBase-root.Mui-focused) {
+  border-color: var(--accent);
+}
+
+.profileNameInput :global(.MuiInputBase-input) {
+  padding: 0;
+}
+
+.profileNameActions {
+  display: flex;
+  align-items: center;
+  gap: 0.15rem;
+}
+
+.profileNameSave {
+  color: var(--accent);
+}
+
+.profileNameSave:hover {
+  background: color-mix(in srgb, var(--task-status-done-foreground) 14%, transparent);
+  color: var(--task-status-done-foreground);
+}
+
+.profileNameUndo {
+  color: var(--muted);
+}
+
+.profileNameUndo:hover {
+  background: color-mix(in srgb, var(--danger-text) 12%, transparent);
+  color: var(--danger-text);
 }
 
 .menuPaper :global(.profile-preference-row) {
@@ -143,7 +200,7 @@
 }
 
 .menuPaper :global(.profile-preferences) {
-  margin: 0 0.5rem;
+  margin: 0 0.5rem 0.5rem;
   border-radius: 6px;
   background: var(--profile-layer-one);
 }

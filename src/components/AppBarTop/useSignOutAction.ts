@@ -41,7 +41,6 @@ interface IProps {
   setIsResettingWorkspace: Dispatch<SetStateAction<boolean>>;
   setIsCreateWorkspaceOpen: Dispatch<SetStateAction<boolean>>;
   resetAccountForm: () => void;
-  closeEditProfile: () => void;
   closeCreateAccountDialog: () => void;
 }
 
@@ -58,7 +57,6 @@ export function useSignOutAction({
   setIsResettingWorkspace,
   setIsCreateWorkspaceOpen,
   resetAccountForm,
-  closeEditProfile,
   closeCreateAccountDialog,
 }: IProps) {
   const { t } = useTranslation();
@@ -117,7 +115,6 @@ export function useSignOutAction({
       setSelectedProject(null);
       setSelectedTab(DEFAULT_SELECTED_TAB);
       setGuestProfile({ displayName: "" });
-      closeEditProfile();
       resetAccountForm();
       setNewWorkspaceName("");
       setWorkspaceError(null);

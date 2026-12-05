@@ -3,11 +3,10 @@ import {
   ACCOUNT_SESSION_STORAGE_KEY,
 } from "@/constants/session";
 import { useTranslation } from "react-i18next";
-import { useState, type Dispatch, type SetStateAction } from "react";
-import type { TypeGuestProfileState, TypeAccountSessionState } from "@/types";
+import type { Dispatch, SetStateAction } from "react";
+import type { TypeAccountSessionState, TypeGuestProfileState } from "@/types";
 
 interface IProps {
-  guestProfile: TypeGuestProfileState;
   accountSession: TypeAccountSessionState | null;
   setGuestProfile: Dispatch<SetStateAction<TypeGuestProfileState>>;
   setAccountSession: Dispatch<SetStateAction<TypeAccountSessionState | null>>;
@@ -15,31 +14,16 @@ interface IProps {
 }
 
 export function useProfileActions({
-  guestProfile,
   accountSession,
   setGuestProfile,
   setAccountSession,
   setWorkspaceError,
 }: IProps) {
   const { t } = useTranslation();
-  const [isEditProfileOpen, setIsEditProfileOpen] = useState(false);
-  const [editedProfileName, setEditedProfileName] = useState("");
 
-  const openEditProfile = () => {
-    setEditedProfileName(
-      accountSession?.displayName ?? guestProfile.displayName,
-    );
-    setIsEditProfileOpen(true);
-  };
-
-  const closeEditProfile = () => {
-    setEditedProfileName("");
-    setIsEditProfileOpen(false);
-  };
-
-  const saveProfileName = async () => {
-    const trimmedProfileName = editedProfileName.trim();
-    if (!trimmedProfileName) return;
+  const saveProfileName = async (profileName: string): Promise<boolean> => {
+    const trimmedProfileName = profileName.trim();
+    if (!trimmedProfileName) return false;
 
     if (accountSession) {
       try {
@@ -61,6 +45,7 @@ export function useProfileActions({
         };
 
         setAccountSession(nextSession);
+        setWorkspaceError(null);
         try {
           window.localStorage.setItem(
             ACCOUNT_SESSION_STORAGE_KEY,
@@ -71,10 +56,10 @@ export function useProfileActions({
         }
       } catch {
         setWorkspaceError(t("account.updateError"));
+        return false;
       }
 
-      closeEditProfile();
-      return;
+      return true;
     }
 
     const nextProfile = { displayName: trimmedProfileName };
@@ -88,15 +73,10 @@ export function useProfileActions({
     }
 
     setGuestProfile(nextProfile);
-    closeEditProfile();
+    return true;
   };
 
   return {
-    isEditProfileOpen,
-    editedProfileName,
-    setEditedProfileName,
-    openEditProfile,
-    closeEditProfile,
     saveProfileName,
   };
 }

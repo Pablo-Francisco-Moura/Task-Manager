@@ -26,6 +26,7 @@ import type { TypeReorderTasksInput } from "@/types";
 interface IProps {
   isChatOpen: boolean;
   openAddTask: boolean;
+  onToggleAddTask: () => void;
   onOpenChat: () => void;
   onCloseChat: () => void;
   onCloseAddTask: () => void;
@@ -37,6 +38,7 @@ interface IProps {
 export function Tasks({
   isChatOpen,
   openAddTask,
+  onToggleAddTask,
   onOpenChat,
   onCloseChat,
   onCloseAddTask,
@@ -286,7 +288,10 @@ export function Tasks({
           />
         </>
       ) : (
-        <TaskEmptyState hasTasks={allTasks.length > 0} />
+        <TaskEmptyState
+          hasTasks={allTasks.length > 0}
+          onAddTask={onToggleAddTask}
+        />
       )}
 
       <TaskEditDialog

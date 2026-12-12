@@ -1,11 +1,12 @@
 import { useTranslation } from "react-i18next";
-import ChecklistOutlinedIcon from "@mui/icons-material/ChecklistOutlined";
+import AddIcon from "@mui/icons-material/Add";
 
 interface IProps {
   hasTasks: boolean;
+  onAddTask: () => void;
 }
 
-export function TaskEmptyState({ hasTasks }: IProps) {
+export function TaskEmptyState({ hasTasks, onAddTask }: IProps) {
   const { t } = useTranslation();
 
   return hasTasks ? (
@@ -14,9 +15,10 @@ export function TaskEmptyState({ hasTasks }: IProps) {
     </div>
   ) : (
     <div className="empty-state task-empty-state">
-      <span className="empty-state-mark" aria-hidden="true">
-        <ChecklistOutlinedIcon />
-      </span>
+      <button type="button" className="primary-action" onClick={onAddTask}>
+        <AddIcon fontSize="small" />
+        <span>{t("task.create.short")}</span>
+      </button>
       <h3>{t("task.empty")}</h3>
     </div>
   );

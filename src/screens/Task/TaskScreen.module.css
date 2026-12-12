@@ -4,12 +4,37 @@
 
 .taskScreen :global(.task-project-toolbar) {
   display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  align-items: center;
   gap: 1.25rem;
   padding: 0;
 }
 
+.taskScreen :global(.task-project-name) {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.taskScreen :global(.task-project-select) {
+  width: fit-content;
+  max-width: min(24vw, 20rem);
+}
+
+.taskScreen :global(.task-project-select .MuiSelect-select) {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .taskScreen :global(.task-project-toolbar .task-summary-heading) {
   align-items: center;
+}
+.taskScreen :global(.task-project-select) {
+  transform: translateY(-0.875rem);
 }
 
 .taskScreen :global(.task-project-toolbar .task-summary-heading > div) {
@@ -28,13 +53,26 @@
   line-height: 1.2;
 }
 
+.taskScreen :global(.task-project-toolbar .task-chat-action) {
+  width: 2.75rem;
+  min-width: 2.75rem;
+  padding: 0;
+}
+
 .taskScreen :global(.task-project-toolbar .task-count) {
   flex: 1;
 }
 
 .taskScreen :global(.task-project-select .MuiInputBase-root) {
+  box-sizing: border-box;
+  height: 2.75rem;
   background: var(--surface);
   color: var(--foreground);
+}
+
+.taskScreen :global(.task-project-select .MuiSelect-select) {
+  padding-top: 0.65rem;
+  padding-bottom: 0.65rem;
 }
 
 .taskScreen :global(.task-project-select .MuiOutlinedInput-notchedOutline) {
@@ -258,13 +296,19 @@
 
 @media (max-width: 640px) {
   .taskScreen :global(.task-project-toolbar) {
-    align-items: flex-start;
-    flex-direction: column;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: stretch;
     gap: 0.5rem;
+  }
+
+  .taskScreen :global(.task-project-toolbar .task-summary-heading) {
+    align-self: center;
   }
 
   .taskScreen :global(.task-project-select) {
     width: 100%;
+    max-width: none;
+    transform: none;
   }
 
   .taskScreen :global(.task-row) {

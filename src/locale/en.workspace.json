@@ -158,6 +158,7 @@
     },
     "create": {
       "submit": "Register Task",
+      "short": "Task",
       "enterName": "Enter the task name",
       "error": "Error creating task!",
       "success": "Task created successfully.",
@@ -184,6 +185,7 @@
     "search": "Search tasks",
     "openFilters": "Open task filters",
     "openFiltersWithCount": "Open task filters ({{count}} active)",
+    "filterTooltip": "Filter",
     "filtersTitle": "Task filters",
     "clearFilters": "Clear filters",
     "filterStatus": "Filter by status",

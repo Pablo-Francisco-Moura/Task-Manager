@@ -158,6 +158,7 @@
     },
     "create": {
       "submit": "Cadastrar Tarefa",
+      "short": "Tarefa",
       "enterName": "Digite o nome da tarefa",
       "error": "Erro ao cadastrar tarefa!",
       "success": "Tarefa criada com sucesso.",
@@ -184,6 +185,7 @@
     "search": "Buscar tarefas",
     "openFilters": "Abrir filtros de tarefas",
     "openFiltersWithCount": "Abrir filtros de tarefas ({{count}} aplicados)",
+    "filterTooltip": "Filtro",
     "filtersTitle": "Filtros de tarefas",
     "clearFilters": "Limpar filtros",
     "filterStatus": "Filtrar por status",

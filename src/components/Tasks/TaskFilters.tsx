@@ -11,6 +11,7 @@ import {
   DialogTitle,
   DialogActions,
   DialogContent,
+  Tooltip,
 } from "@mui/material";
 import { SearchField } from "@/components/SearchField";
 import { useTranslation } from "react-i18next";
@@ -47,20 +48,22 @@ export function TaskFilters({
 
   return (
     <>
-      <IconButton
-        aria-label={
-          activeFilterCount > 0
-            ? t("task.openFiltersWithCount", { count: activeFilterCount })
-            : t("task.openFilters")
-        }
-        aria-haspopup="dialog"
-        aria-expanded={isOpen}
-        onClick={() => setIsOpen(true)}
-      >
-        <Badge badgeContent={activeFilterCount} color="primary">
-          <FilterListOutlinedIcon />
-        </Badge>
-      </IconButton>
+      <Tooltip title={t("task.filterTooltip")}>
+        <IconButton
+          aria-label={
+            activeFilterCount > 0
+              ? t("task.openFiltersWithCount", { count: activeFilterCount })
+              : t("task.openFilters")
+          }
+          aria-haspopup="dialog"
+          aria-expanded={isOpen}
+          onClick={() => setIsOpen(true)}
+        >
+          <Badge badgeContent={activeFilterCount} color="primary">
+            <FilterListOutlinedIcon />
+          </Badge>
+        </IconButton>
+      </Tooltip>
       <Dialog
         open={isOpen}
         onClose={() => setIsOpen(false)}

@@ -142,7 +142,6 @@
     "enterDescription": "Adicione contexto para esta tarefa",
     "format": {
       "placeholder": "texto",
-      "mode": "Modo da descrição",
       "edit": "Editar",
       "preview": "Visualizar",
       "toolbar": "Formatação",
@@ -155,6 +154,23 @@
       "code": "Código",
       "checkHint": "Clique nos itens do checklist para marcar e depois salve.",
       "progress": "Checklist: {{done}} de {{total}} itens concluídos"
+    },
+    "notes": {
+      "title": "Anotações",
+      "add": "Nova anotação",
+      "label": "Anotação",
+      "placeholder": "Registre um andamento, decisão ou resultado",
+      "draftHint": "As alterações nas anotações são gravadas com o botão Salvar da tarefa. Cancelar descarta.",
+      "edit": "Editar anotação",
+      "delete": "Excluir",
+      "willDelete": "será excluída ao salvar",
+      "undoDelete": "Desfazer exclusão",
+      "discard": "Descartar anotação",
+      "edited": "(editada)",
+      "empty": "Nenhuma anotação ainda. Use para registrar o andamento sem mexer na descrição.",
+      "guestHint": "Entre na sua conta para adicionar anotações a esta tarefa.",
+      "loadError": "Não foi possível carregar as anotações.",
+      "saveError": "Não foi possível salvar a anotação."
     },
     "create": {
       "submit": "Cadastrar Tarefa",

@@ -117,6 +117,15 @@
   color: var(--accent);
 }
 
+/* Mesmo degradê do título do app, misturado em OKLCH (a primeira linha é o fallback). */
+.menuPaper :global(.profile-customize-label) {
+  background-image: linear-gradient(90deg, var(--brand-text, var(--brand)), var(--accent));
+  background-image: linear-gradient(90deg in oklch, var(--brand-text, var(--brand)), var(--accent));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
 .menuPaper :global(.profile-theme-toggle) {
   box-sizing: border-box;
   height: 40px;

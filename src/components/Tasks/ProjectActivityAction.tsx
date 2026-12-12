@@ -133,6 +133,9 @@ export function ProjectActivityAction({
       case "task_updated":
       case "task_moved":
       case "task_deleted":
+      case "note_created":
+      case "note_updated":
+      case "note_deleted":
         verbKey = `activity.${activity.type}Verb`;
         subjectName = activity.taskName ?? "";
         taskSubject = true;

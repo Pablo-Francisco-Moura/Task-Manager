@@ -53,6 +53,9 @@ enum ProjectActivityType {
   task_deleted
   comment
   comment_deleted
+  note_created
+  note_updated
+  note_deleted
 }
 
 model User {
@@ -73,6 +76,7 @@ model User {
   projectMembers        ProjectMember[]
   projectActivities      ProjectActivity[]
   projectActivityReadStates ProjectActivityReadState[]
+  taskNotes             TaskNote[]        @relation("TaskNoteAuthor")
 
   @@map("users")
 }
@@ -174,8 +178,25 @@ model Task {
   project     Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
   createdBy   User    @relation("TaskCreator", fields: [createdById], references: [id], onDelete: Restrict)
   activities  ProjectActivity[]
+  notes       TaskNote[]
 
   @@map("tasks")
+}
+
+// Anotações: entradas dentro da descrição da tarefa (a descrição continua sendo o texto global).
+model TaskNote {
+  id        Int      @id @default(autoincrement())
+  content   String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @default(now()) @updatedAt
+
+  taskId   Int
+  authorId String @db.Uuid
+  task     Task   @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  author   User   @relation("TaskNoteAuthor", fields: [authorId], references: [id], onDelete: Restrict)
+
+  @@index([taskId, createdAt])
+  @@map("task_notes")
 }
 
 model WorkspaceInvite {

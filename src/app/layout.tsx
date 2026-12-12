@@ -5,7 +5,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: metadataTitle,
-  icons: { icon: "/icon.png", shortcut: "/icon.png" },
+  icons: { icon: "/icon.svg", shortcut: "/icon.png", apple: "/icon.png" },
 };
 
 export default function RootLayout({

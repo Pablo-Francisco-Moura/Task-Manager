@@ -235,8 +235,26 @@ export function ProfilePreferencesSection({
       >
         <Typography variant="body1">{t("colors.label")}</Typography>
         <Stack direction="row" spacing={0.75} alignItems="center">
-          <PaletteOutlinedIcon fontSize="small" />
-          <Typography variant="button">{t("colors.customize")}</Typography>
+          {/* Mesmo degradê do título do app: ícone pintado pelo gradiente SVG, texto por background-clip. */}
+          <svg width="0" height="0" aria-hidden="true" style={{ position: "absolute" }}>
+            <linearGradient id="profile-customize-gradient" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0" style={{ stopColor: "var(--brand-text, var(--brand))" }} />
+              {[0.25, 0.5, 0.75].map((step) => (
+                <stop
+                  key={step}
+                  offset={step}
+                  style={{
+                    stopColor: `color-mix(in oklch, var(--brand-text, var(--brand)) ${100 - step * 100}%, var(--accent))`,
+                  }}
+                />
+              ))}
+              <stop offset="1" style={{ stopColor: "var(--accent)" }} />
+            </linearGradient>
+          </svg>
+          <PaletteOutlinedIcon fontSize="small" sx={{ fill: "url(#profile-customize-gradient)" }} />
+          <Typography variant="button" className="profile-customize-label">
+            {t("colors.customize")}
+          </Typography>
         </Stack>
       </ButtonBase>
     </Box>

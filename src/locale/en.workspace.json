@@ -142,7 +142,6 @@
     "enterDescription": "Add context for this task",
     "format": {
       "placeholder": "text",
-      "mode": "Description mode",
       "edit": "Edit",
       "preview": "Preview",
       "toolbar": "Formatting",
@@ -155,6 +154,23 @@
       "code": "Code",
       "checkHint": "Click checklist items to tick them, then save.",
       "progress": "Checklist: {{done}} of {{total}} items done"
+    },
+    "notes": {
+      "title": "Notes",
+      "add": "New note",
+      "label": "Note",
+      "placeholder": "Record progress, a decision or a result",
+      "draftHint": "Note changes are saved with the task Save button. Cancel discards them.",
+      "edit": "Edit note",
+      "delete": "Delete",
+      "willDelete": "will be deleted on save",
+      "undoDelete": "Undo delete",
+      "discard": "Discard note",
+      "edited": "(edited)",
+      "empty": "No notes yet. Use them to log progress without changing the description.",
+      "guestHint": "Sign in to your account to add notes to this task.",
+      "loadError": "Could not load the notes.",
+      "saveError": "Could not save the note."
     },
     "create": {
       "submit": "Register Task",

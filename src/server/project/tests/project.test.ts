@@ -1,3 +1,4 @@
+import { MAX_DESCRIPTION_LENGTH } from "@/constants";
 import {
   test,
   expect,
@@ -42,7 +43,7 @@ describe("Project API", () => {
     { name: "Valid name", extra: true },
     { name: "x".repeat(201) },
     { name: "Project", description: 42 },
-    { name: "Project", description: "x".repeat(2001) },
+    { name: "Project", description: "x".repeat(MAX_DESCRIPTION_LENGTH + 1) },
   ])("should reject invalid project payloads: %o", async (body) => {
     const response = await app.request("/projects", {
       method: "POST",
@@ -82,7 +83,7 @@ describe("Project API", () => {
     { name: "Valid name", extra: true },
     { name: "x".repeat(201) },
     { description: 42 },
-    { description: "x".repeat(2001) },
+    { description: "x".repeat(MAX_DESCRIPTION_LENGTH + 1) },
   ])("should reject invalid project updates: %o", async (body) => {
     const response = await app.request("/projects/1", {
       method: "PATCH",
@@ -126,7 +127,7 @@ describe("Project API", () => {
   });
 
   test("should accept a project description at the maximum allowed length", async () => {
-    const description = "x".repeat(2000);
+    const description = "x".repeat(MAX_DESCRIPTION_LENGTH);
     const response = await app.request("/projects", {
       method: "POST",
       body: JSON.stringify({ name: "Project", description }),

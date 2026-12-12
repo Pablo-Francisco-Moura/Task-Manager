@@ -16,7 +16,10 @@ interface ICreateProjectActivityInput {
     | "member_removed"
     | "project_created"
     | "project_updated"
-    | "comment_deleted";
+    | "comment_deleted"
+    | "note_created"
+    | "note_updated"
+    | "note_deleted";
   actorId: string;
   projectId: number;
   taskId?: number | null;

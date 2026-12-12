@@ -92,6 +92,9 @@
     "task_updatedVerb": "editou a tarefa",
     "task_movedVerb": "moveu a tarefa",
     "task_deletedVerb": "excluiu a tarefa",
+    "note_createdVerb": "adicionou uma anotação em",
+    "note_updatedVerb": "editou uma anotação em",
+    "note_deletedVerb": "excluiu uma anotação de",
     "fields": {
       "name": "Nome",
       "description": "Descrição",
@@ -100,7 +103,8 @@
       "status": "Status",
       "priority": "Prioridade",
       "project": "Projeto",
-      "position": "Posição"
+      "position": "Posição",
+      "note": "Anotação"
     }
   }
 }

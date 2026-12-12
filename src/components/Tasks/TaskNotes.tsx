@@ -2,6 +2,7 @@
 
 import { useImperativeHandle, useState, type Ref } from "react";
 import { Alert, Button, CircularProgress, IconButton, Tooltip } from "@mui/material";
+import UndoIcon from "@mui/icons-material/Undo";
 import AddIcon from "@mui/icons-material/Add";
 import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
@@ -15,8 +16,9 @@ import { toggleCheckLine } from "@/utils/richText";
 import styles from "./TaskNotes.module.css";
 
 export interface ITaskNotesHandle {
-  // Salva o rascunho aberto (nova anotação ou edição) junto com o Salvar da tarefa.
-  saveDraft: () => Promise<void>;
+  // Grava as alterações pendentes (nova anotação, edições, checklist, exclusões) junto com
+  // o Salvar da tarefa.
+  saveChanges: () => Promise<void>;
 }
 
 interface IProps {
@@ -25,77 +27,74 @@ interface IProps {
   ref?: Ref<ITaskNotesHandle>;
 }
 
-type TypeDraft = { noteId: number | null; content: string };
-
 // Anotações ficam dentro da aba Descrição: a descrição é o texto global da tarefa e cada
-// anotação é uma entrada datada, com autor. O rascunho é salvo pelo Salvar da tarefa e
-// descartado pelo Cancelar; marcar um item do checklist e excluir valem na hora.
+// anotação é uma entrada datada, com autor. Como na descrição, nada é gravado na hora: tudo
+// fica pendente até o Salvar da tarefa, e o Cancelar descarta (o painel desmonta ao fechar).
 export function TaskNotes({ taskId, disabled, ref }: IProps) {
   const { t, i18n } = useTranslation();
   const isAccount = hasStoredAccountSession();
   const { notes, isLoading, isError, create, update, remove } = useTaskNotes(taskId, isAccount);
-  const [draft, setDraft] = useState<TypeDraft | null>(null);
-  const [confirmDeleteId, setConfirmDeleteId] = useState<number | null>(null);
+  const [newNotes, setNewNotes] = useState<Array<{ key: number; content: string }>>([]);
+  const [nextKey, setNextKey] = useState(1);
+  const [editingId, setEditingId] = useState<number | null>(null);
+  const [edits, setEdits] = useState<Record<number, string>>({});
+  const [deleted, setDeleted] = useState<number[]>([]);
   const [actionError, setActionError] = useState<string | null>(null);
 
   const busy = disabled || create.isPending || update.isPending || remove.isPending;
   const dateFormat = new Intl.DateTimeFormat(i18n.language, { dateStyle: "short", timeStyle: "short" });
+  const contentOf = (note: TypeTaskNote) => edits[note.id] ?? note.content;
+  const setEdit = (noteId: number, content: string) => setEdits((current) => ({ ...current, [noteId]: content }));
+  const hasPending =
+    newNotes.some((draft) => draft.content.trim() !== "") ||
+    deleted.length > 0 ||
+    notes.some((note) => note.id in edits && edits[note.id].trim() !== note.content);
 
-  const saveDraft = async () => {
-    if (!draft) return;
-    const content = draft.content.trim();
-    if (!content) return;
+  const saveChanges = async () => {
     setActionError(null);
     try {
-      if (draft.noteId === null) await create.mutateAsync(content);
-      else if (content !== notes.find((note) => note.id === draft.noteId)?.content) {
-        await update.mutateAsync({ id: draft.noteId, content });
+      for (const noteId of deleted) {
+        await remove.mutateAsync(noteId);
+        setDeleted((current) => current.filter((id) => id !== noteId));
       }
-      setDraft(null);
+      for (const note of notes) {
+        if (deleted.includes(note.id) || !(note.id in edits)) continue;
+        const content = edits[note.id].trim();
+        if (content && content !== note.content) await update.mutateAsync({ id: note.id, content });
+        setEdits((current) => {
+          const next = { ...current };
+          delete next[note.id];
+
+          return next;
+        });
+      }
+      for (const draft of [...newNotes].reverse()) {
+        const content = draft.content.trim();
+        if (content) await create.mutateAsync(content);
+        setNewNotes((current) => current.filter((item) => item.key !== draft.key));
+      }
+      setEditingId(null);
     } catch (error) {
       setActionError(t("task.notes.saveError"));
       throw error;
     }
   };
 
-  useImperativeHandle(ref, () => ({ saveDraft }));
+  useImperativeHandle(ref, () => ({ saveChanges }));
 
-  const toggleCheck = async (note: TypeTaskNote, line: number) => {
-    setActionError(null);
-    try {
-      await update.mutateAsync({ id: note.id, content: toggleCheckLine(note.content, line) });
-    } catch {
-      setActionError(t("task.notes.saveError"));
-    }
-  };
-
-  const deleteNote = async (noteId: number) => {
-    setActionError(null);
-    try {
-      await remove.mutateAsync(noteId);
-      setConfirmDeleteId(null);
-    } catch {
-      setActionError(t("task.notes.deleteError"));
-    }
-  };
-
-  const renderEditor = (id: string) =>
-    draft ? (
-      <div className={styles.draft}>
-        <RichTextEditor
-          id={id}
-          label={t("task.notes.label")}
-          placeholder={t("task.notes.placeholder")}
-          value={draft.content}
-          maxLength={MAX_DESCRIPTION_LENGTH}
-          disabled={busy}
-          defaultMode="edit"
-          minRows={4}
-          onChange={(content) => setDraft({ ...draft, content })}
-        />
-        <p className={styles.hint}>{t("task.notes.draftHint")}</p>
-      </div>
-    ) : null;
+  const renderEditor = (id: string, value: string, onChange: (content: string) => void) => (
+    <RichTextEditor
+      id={id}
+      label={t("task.notes.label")}
+      placeholder={t("task.notes.placeholder")}
+      value={value}
+      maxLength={MAX_DESCRIPTION_LENGTH}
+      disabled={busy}
+      defaultMode="edit"
+      minRows={4}
+      onChange={onChange}
+    />
+  );
 
   return (
     <section className={styles.notes} aria-labelledby="task-notes-title">
@@ -108,8 +107,11 @@ export function TaskNotes({ taskId, disabled, ref }: IProps) {
           <Button
             size="small"
             startIcon={<AddIcon />}
-            onClick={() => setDraft({ noteId: null, content: "" })}
-            disabled={busy || draft !== null}
+            onClick={() => {
+              setNewNotes((current) => [{ key: nextKey, content: "" }, ...current]);
+              setNextKey((key) => key + 1);
+            }}
+            disabled={busy}
           >
             {t("task.notes.add")}
           </Button>
@@ -121,74 +123,95 @@ export function TaskNotes({ taskId, disabled, ref }: IProps) {
       {isAccount && isError ? <Alert severity="error">{t("task.notes.loadError")}</Alert> : null}
       {isAccount && isLoading ? <CircularProgress size={20} className={styles.loading} /> : null}
 
-      {draft?.noteId === null ? renderEditor(`task-note-new-${taskId}`) : null}
+      {newNotes.length > 0 ? (
+        <ol className={styles.list}>
+          {newNotes.map((draft) => (
+            <li key={draft.key} className={styles.note}>
+              <div className={styles.meta}>
+                <span className={styles.author}>{t("task.notes.add")}</span>
+                <span className={styles.actions}>
+                  <Tooltip arrow title={t("task.notes.discard")}>
+                    <span>
+                      <IconButton
+                        size="small"
+                        aria-label={t("task.notes.discard")}
+                        disabled={busy}
+                        onClick={() => setNewNotes((current) => current.filter((item) => item.key !== draft.key))}
+                      >
+                        <DeleteOutlineIcon fontSize="small" />
+                      </IconButton>
+                    </span>
+                  </Tooltip>
+                </span>
+              </div>
+              {renderEditor(`task-note-new-${taskId}-${draft.key}`, draft.content, (content) =>
+                setNewNotes((current) => current.map((item) => (item.key === draft.key ? { ...item, content } : item))),
+              )}
+            </li>
+          ))}
+        </ol>
+      ) : null}
+      {hasPending ? <p className={styles.hint}>{t("task.notes.draftHint")}</p> : null}
 
-      {isAccount && !isLoading && !isError && notes.length === 0 && !draft ? (
+      {isAccount && !isLoading && !isError && notes.length === 0 && newNotes.length === 0 ? (
         <p className={styles.hint}>{t("task.notes.empty")}</p>
       ) : null}
 
       <ol className={styles.list}>
         {notes.map((note) => {
           const edited = Date.parse(note.updatedAt) - Date.parse(note.createdAt) > 1000;
+          const isDeleted = deleted.includes(note.id);
+          const content = contentOf(note);
 
           return (
-            <li key={note.id} className={styles.note}>
+            <li key={note.id} className={styles.note} data-deleted={isDeleted || undefined}>
               <div className={styles.meta}>
                 <span className={styles.author}>{note.authorName}</span>
                 <time dateTime={note.createdAt}>{dateFormat.format(new Date(note.createdAt))}</time>
                 {edited ? <span className={styles.edited}>{t("task.notes.edited")}</span> : null}
+                {isDeleted ? <span className={styles.removed}>{t("task.notes.willDelete")}</span> : null}
                 <span className={styles.actions}>
-                  {confirmDeleteId === note.id ? (
-                    <>
-                      <span>{t("task.notes.confirmDelete")}</span>
-                      <Button size="small" color="error" onClick={() => deleteNote(note.id)} disabled={busy}>
-                        {t("task.notes.delete")}
-                      </Button>
-                      <Button size="small" onClick={() => setConfirmDeleteId(null)} disabled={busy}>
-                        {t("task.notes.cancel")}
-                      </Button>
-                    </>
-                  ) : (
-                    <>
-                      {note.canEdit ? (
-                        <Tooltip arrow title={t("task.notes.edit")}>
-                          <span>
-                            <IconButton
-                              size="small"
-                              aria-label={t("task.notes.edit")}
-                              disabled={busy || draft !== null}
-                              onClick={() => setDraft({ noteId: note.id, content: note.content })}
-                            >
-                              <EditOutlinedIcon fontSize="small" />
-                            </IconButton>
-                          </span>
-                        </Tooltip>
-                      ) : null}
-                      {note.canDelete ? (
-                        <Tooltip arrow title={t("task.notes.delete")}>
-                          <span>
-                            <IconButton
-                              size="small"
-                              aria-label={t("task.notes.delete")}
-                              disabled={busy}
-                              onClick={() => setConfirmDeleteId(note.id)}
-                            >
-                              <DeleteOutlineIcon fontSize="small" />
-                            </IconButton>
-                          </span>
-                        </Tooltip>
-                      ) : null}
-                    </>
-                  )}
+                  {note.canEdit && !isDeleted ? (
+                    <Tooltip arrow title={t("task.notes.edit")}>
+                      <span>
+                        <IconButton
+                          size="small"
+                          aria-label={t("task.notes.edit")}
+                          disabled={busy || editingId === note.id}
+                          onClick={() => setEditingId(note.id)}
+                        >
+                          <EditOutlinedIcon fontSize="small" />
+                        </IconButton>
+                      </span>
+                    </Tooltip>
+                  ) : null}
+                  {note.canDelete ? (
+                    <Tooltip arrow title={t(isDeleted ? "task.notes.undoDelete" : "task.notes.delete")}>
+                      <span>
+                        <IconButton
+                          size="small"
+                          aria-label={t(isDeleted ? "task.notes.undoDelete" : "task.notes.delete")}
+                          disabled={busy}
+                          onClick={() =>
+                            setDeleted((current) =>
+                              isDeleted ? current.filter((id) => id !== note.id) : [...current, note.id],
+                            )
+                          }
+                        >
+                          {isDeleted ? <UndoIcon fontSize="small" /> : <DeleteOutlineIcon fontSize="small" />}
+                        </IconButton>
+                      </span>
+                    </Tooltip>
+                  ) : null}
                 </span>
               </div>
-              {draft?.noteId === note.id ? (
-                renderEditor(`task-note-${note.id}`)
+              {editingId === note.id && !isDeleted ? (
+                renderEditor(`task-note-${note.id}`, content, (value) => setEdit(note.id, value))
               ) : (
                 <RichTextView
-                  text={note.content}
-                  disabled={busy}
-                  onToggleCheck={note.canEdit ? (line) => toggleCheck(note, line) : undefined}
+                  text={content}
+                  disabled={busy || isDeleted}
+                  onToggleCheck={note.canEdit ? (line) => setEdit(note.id, toggleCheckLine(content, line)) : undefined}
                 />
               )}
             </li>

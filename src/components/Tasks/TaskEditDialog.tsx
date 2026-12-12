@@ -118,7 +118,7 @@ export function TaskEditDialog({
   const notesRef = useRef<ITaskNotesHandle>(null);
   const submit = handleSubmit(async (values) => {
     try {
-      await notesRef.current?.saveDraft();
+      await notesRef.current?.saveChanges();
     } catch {
       // O erro já aparece na seção Anotações; a tarefa não fecha para não perder o texto.
       return;

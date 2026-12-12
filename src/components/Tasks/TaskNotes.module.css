@@ -95,7 +95,11 @@
   color: var(--accent);
 }
 
-.draft {
-  display: grid;
-  gap: 0.5rem;
+.note[data-deleted] > :not(.meta) {
+  opacity: 0.45;
+  text-decoration: line-through;
+}
+
+.removed {
+  color: var(--danger, #d32f2f);
 }

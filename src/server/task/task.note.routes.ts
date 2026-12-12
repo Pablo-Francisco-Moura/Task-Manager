@@ -8,6 +8,7 @@ import { prisma } from "@/lib/prisma";
 import { describeRoute } from "hono-openapi";
 import { MAX_DESCRIPTION_LENGTH } from "@/constants";
 import { createProjectActivity } from "./taskActivity";
+import { getWorkspaceMemberColorIndices } from "@/utils/workspaceMemberColors";
 import type { TypeSessionEnv } from "@/server/session";
 
 // Anotações: entradas dentro da descrição da tarefa. A regra de permissão segue a dos
@@ -36,13 +37,26 @@ type TypeNoteRow = {
   author: { displayName: string; username: string | null };
 };
 
-function serializeNote(note: TypeNoteRow, userId: string, role: string) {
+type TypeColorIndices = ReturnType<typeof getWorkspaceMemberColorIndices>;
+
+// Mesma cor do membro usada no chat do projeto, para o nome do autor da anotação.
+async function memberColorIndices(workspaceId: string) {
+  const members = await prisma.workspaceMember.findMany({
+    where: { workspaceId },
+    select: { userId: true, role: true, joinedAt: true, colorIndex: true },
+  });
+
+  return getWorkspaceMemberColorIndices(members);
+}
+
+function serializeNote(note: TypeNoteRow, userId: string, role: string, colors: TypeColorIndices) {
   return {
     id: note.id,
     taskId: note.taskId,
     content: note.content,
     authorId: note.authorId,
     authorName: note.author.displayName || note.author.username || "",
+    authorColorIndex: colors.get(note.authorId) ?? null,
     createdAt: note.createdAt.toISOString(),
     updatedAt: note.updatedAt.toISOString(),
     canEdit: note.authorId === userId,
@@ -96,7 +110,9 @@ async function resolveAccess(c: Context<TypeSessionEnv>) {
     return { error: c.json({ error: "Task not found" }, 404) };
   }
 
-  return { taskId, userId, role, task };
+  const colors = await memberColorIndices(workspaceId);
+
+  return { taskId, userId, role, task, colors };
 }
 
 routes.get(
@@ -115,7 +131,7 @@ routes.get(
       select: noteSelect,
     });
 
-    return c.json(notes.map((note) => serializeNote(note, access.userId, access.role)));
+    return c.json(notes.map((note) => serializeNote(note, access.userId, access.role, access.colors)));
   },
 );
 
@@ -149,7 +165,7 @@ routes.post(
       return created;
     });
 
-    return c.json(serializeNote(note, access.userId, access.role), 201);
+    return c.json(serializeNote(note, access.userId, access.role, access.colors), 201);
   },
 );
 
@@ -200,7 +216,7 @@ routes.patch(
       return saved;
     });
 
-    return c.json(serializeNote(updated, access.userId, access.role));
+    return c.json(serializeNote(updated, access.userId, access.role, access.colors));
   },
 );
 

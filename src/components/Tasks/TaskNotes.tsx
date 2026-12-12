@@ -1,7 +1,7 @@
 "use client";
 
 import { useImperativeHandle, useState, type Ref } from "react";
-import { Alert, Button, CircularProgress, IconButton, Tooltip } from "@mui/material";
+import { Alert, Box, Button, CircularProgress, IconButton, Tooltip } from "@mui/material";
 import UndoIcon from "@mui/icons-material/Undo";
 import AddIcon from "@mui/icons-material/Add";
 import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
@@ -13,6 +13,7 @@ import { MAX_DESCRIPTION_LENGTH } from "@/constants";
 import { useTaskNotes, type TypeTaskNote } from "@/hooks/useTaskNotes";
 import { hasStoredAccountSession } from "@/lib/accountWorkspaceApi";
 import { toggleCheckLine } from "@/utils/richText";
+import { getWorkspaceMemberColor } from "@/utils/workspaceMemberColors";
 import styles from "./TaskNotes.module.css";
 
 export interface ITaskNotesHandle {
@@ -166,7 +167,13 @@ export function TaskNotes({ taskId, disabled, ref }: IProps) {
           return (
             <li key={note.id} className={styles.note} data-deleted={isDeleted || undefined}>
               <div className={styles.meta}>
-                <span className={styles.author}>{note.authorName}</span>
+                <Box
+                  component="span"
+                  className={styles.author}
+                  sx={{ color: getWorkspaceMemberColor(note.authorColorIndex) }}
+                >
+                  {note.authorName}
+                </Box>
                 <time dateTime={note.createdAt}>{dateFormat.format(new Date(note.createdAt))}</time>
                 {edited ? <span className={styles.edited}>{t("task.notes.edited")}</span> : null}
                 {isDeleted ? <span className={styles.removed}>{t("task.notes.willDelete")}</span> : null}

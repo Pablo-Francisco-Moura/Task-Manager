@@ -160,7 +160,7 @@
       "add": "New note",
       "label": "Note",
       "placeholder": "Record progress, a decision or a result",
-      "save": "Save note",
+      "draftHint": "The note is saved with the task Save button. Cancel discards it.",
       "cancel": "Cancel",
       "edit": "Edit note",
       "delete": "Delete",

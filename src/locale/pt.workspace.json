@@ -160,7 +160,7 @@
       "add": "Nova anotação",
       "label": "Anotação",
       "placeholder": "Registre um andamento, decisão ou resultado",
-      "save": "Salvar anotação",
+      "draftHint": "A anotação é salva com o botão Salvar da tarefa. Cancelar descarta.",
       "cancel": "Cancelar",
       "edit": "Editar anotação",
       "delete": "Excluir",

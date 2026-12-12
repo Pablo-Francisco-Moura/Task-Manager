@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useImperativeHandle, useState, type Ref } from "react";
 import { Alert, Button, CircularProgress, IconButton, Tooltip } from "@mui/material";
 import AddIcon from "@mui/icons-material/Add";
 import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
@@ -14,16 +14,23 @@ import { hasStoredAccountSession } from "@/lib/accountWorkspaceApi";
 import { toggleCheckLine } from "@/utils/richText";
 import styles from "./TaskNotes.module.css";
 
+export interface ITaskNotesHandle {
+  // Salva o rascunho aberto (nova anotação ou edição) junto com o Salvar da tarefa.
+  saveDraft: () => Promise<void>;
+}
+
 interface IProps {
   taskId?: number;
   disabled?: boolean;
+  ref?: Ref<ITaskNotesHandle>;
 }
 
 type TypeDraft = { noteId: number | null; content: string };
 
 // Anotações ficam dentro da aba Descrição: a descrição é o texto global da tarefa e cada
-// anotação é uma entrada datada, com autor, salva na hora (não depende do botão Salvar).
-export function TaskNotes({ taskId, disabled }: IProps) {
+// anotação é uma entrada datada, com autor. O rascunho é salvo pelo Salvar da tarefa e
+// descartado pelo Cancelar; marcar um item do checklist e excluir valem na hora.
+export function TaskNotes({ taskId, disabled, ref }: IProps) {
   const { t, i18n } = useTranslation();
   const isAccount = hasStoredAccountSession();
   const { notes, isLoading, isError, create, update, remove } = useTaskNotes(taskId, isAccount);
@@ -41,12 +48,17 @@ export function TaskNotes({ taskId, disabled }: IProps) {
     setActionError(null);
     try {
       if (draft.noteId === null) await create.mutateAsync(content);
-      else await update.mutateAsync({ id: draft.noteId, content });
+      else if (content !== notes.find((note) => note.id === draft.noteId)?.content) {
+        await update.mutateAsync({ id: draft.noteId, content });
+      }
       setDraft(null);
-    } catch {
+    } catch (error) {
       setActionError(t("task.notes.saveError"));
+      throw error;
     }
   };
+
+  useImperativeHandle(ref, () => ({ saveDraft }));
 
   const toggleCheck = async (note: TypeTaskNote, line: number) => {
     setActionError(null);
@@ -81,19 +93,7 @@ export function TaskNotes({ taskId, disabled }: IProps) {
           minRows={4}
           onChange={(content) => setDraft({ ...draft, content })}
         />
-        <div className={styles.draftActions}>
-          <Button size="small" onClick={() => setDraft(null)} disabled={busy}>
-            {t("task.notes.cancel")}
-          </Button>
-          <Button
-            size="small"
-            variant="contained"
-            onClick={saveDraft}
-            disabled={busy || !draft.content.trim()}
-          >
-            {t("task.notes.save")}
-          </Button>
-        </div>
+        <p className={styles.hint}>{t("task.notes.draftHint")}</p>
       </div>
     ) : null;
 

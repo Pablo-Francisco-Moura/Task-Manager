@@ -33,9 +33,9 @@ import {
 } from "@/utils/taskDueDate";
 import { Controller, useForm } from "react-hook-form";
 import { RichTextEditor } from "@/components/RichText/RichTextEditor";
-import { TaskNotes } from "./TaskNotes";
+import { TaskNotes, type ITaskNotesHandle } from "./TaskNotes";
 import { useTranslation } from "react-i18next";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { normalizeTaskPriority } from "@/utils/taskPriority";
 import type { TypeLocalTask, TypeLocalTaskStatus } from "@/types/localData";
 import styles from "./TaskEditDialog.module.css";
@@ -115,6 +115,16 @@ export function TaskEditDialog({
   const taskName = watch("name");
   const currentStatusIndex = taskStatuses.indexOf(currentStatus);
   const submitting = isSubmitting || isFormSubmitting;
+  const notesRef = useRef<ITaskNotesHandle>(null);
+  const submit = handleSubmit(async (values) => {
+    try {
+      await notesRef.current?.saveDraft();
+    } catch {
+      // O erro já aparece na seção Anotações; a tarefa não fecha para não perder o texto.
+      return;
+    }
+    await onSubmit(values);
+  });
   const tabId = (tab: TypeTaskEditTab) =>
     `task-edit-${tab}-${task?.id ?? "pending"}`;
   const { ref: nameInputRef, ...nameInputProps } = register("name", {
@@ -169,7 +179,7 @@ export function TaskEditDialog({
     >
       <form
         className={styles.form}
-        onSubmit={handleSubmit(onSubmit)}
+        onSubmit={submit}
         noValidate
       >
         <DialogTitle component="div" className={styles.header}>
@@ -381,7 +391,7 @@ export function TaskEditDialog({
                 />
               )}
             />
-            <TaskNotes taskId={task?.id} disabled={submitting} />
+            <TaskNotes ref={notesRef} taskId={task?.id} disabled={submitting} />
           </section>
 
           <section

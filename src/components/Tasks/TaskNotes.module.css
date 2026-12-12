@@ -99,9 +99,3 @@
   display: grid;
   gap: 0.5rem;
 }
-
-.draftActions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 0.5rem;
-}

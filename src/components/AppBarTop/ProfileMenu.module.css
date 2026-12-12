@@ -148,6 +148,15 @@
   background: var(--profile-layer-one);
 }
 
+/* Mesmo cartão das outras seções (Conta, Preferências, ações), em vez de bloco solto com divisória. */
+.menuPaper :global(.profile-workspace) {
+  min-width: 16rem;
+  margin: 0 0.5rem 0.5rem;
+  border-radius: 6px;
+  background: var(--profile-layer-one);
+  padding: 0.5rem 1rem 0.75rem;
+}
+
 .menuPaper :global(.MuiDivider-root) {
   border-color: color-mix(in srgb, var(--line) 72%, transparent);
 }

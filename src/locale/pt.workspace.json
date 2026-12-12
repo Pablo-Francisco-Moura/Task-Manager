@@ -80,7 +80,8 @@
   },
   "project": {
     "label": "Projeto",
-    "name": "Nome do Projeto",
+    "name": "Projeto",
+    "nameLabel": "Nome",
     "details": {
       "title": "Informações do projeto",
       "project": "Projeto",
@@ -90,7 +91,7 @@
       "singular": "Projeto",
       "plural": "Projetos"
     },
-    "description": "Descrição do projeto (opcional)",
+    "description": "Descrição",
     "enterDescription": "Adicione contexto para este projeto",
     "create": {
       "submit": "Cadastrar Projeto",
@@ -115,6 +116,7 @@
     "empty": "Nenhum projeto encontrado!",
     "noneAvailable": "Nenhum projeto disponível",
     "add": "Adicionar Projeto",
+    "addShort": "Projeto",
     "viewTasks": "Ver tarefas",
     "hideTasks": "Ocultar tarefas",
     "tasksDeletedWithProject": "Ao excluir o projeto, estas tarefas também serão excluídas:",
@@ -138,8 +140,25 @@
     "name": "Nome da Tarefa",
     "description": "Descrição",
     "enterDescription": "Adicione contexto para esta tarefa",
+    "format": {
+      "placeholder": "texto",
+      "mode": "Modo da descrição",
+      "edit": "Editar",
+      "preview": "Visualizar",
+      "toolbar": "Formatação",
+      "bold": "Negrito",
+      "italic": "Itálico",
+      "heading": "Título",
+      "bullet": "Lista",
+      "ordered": "Lista numerada",
+      "check": "Checklist",
+      "code": "Código",
+      "checkHint": "Clique nos itens do checklist para marcar e depois salve.",
+      "progress": "Checklist: {{done}} de {{total}} itens concluídos"
+    },
     "create": {
       "submit": "Cadastrar Tarefa",
+      "short": "Tarefa",
       "enterName": "Digite o nome da tarefa",
       "error": "Erro ao cadastrar tarefa!",
       "success": "Tarefa criada com sucesso.",
@@ -166,6 +185,7 @@
     "search": "Buscar tarefas",
     "openFilters": "Abrir filtros de tarefas",
     "openFiltersWithCount": "Abrir filtros de tarefas ({{count}} aplicados)",
+    "filterTooltip": "Filtro",
     "filtersTitle": "Filtros de tarefas",
     "clearFilters": "Limpar filtros",
     "filterStatus": "Filtrar por status",

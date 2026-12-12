@@ -52,6 +52,7 @@ export interface TypeFormProps<
   title: string;
   inputId: string;
   placeholder: string;
+  nameLabel?: string;
   submitLabel: string;
   error?: string | null;
   stepIndex?: 0 | 1;

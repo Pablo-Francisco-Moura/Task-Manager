@@ -9,9 +9,11 @@ import { useTranslation } from "react-i18next";
 import { useProjectStore } from "@/store/projectStore";
 import styles from "./ProjectScreen.module.css";
 import AddIcon from "@mui/icons-material/Add";
+import { SearchField } from "@/components/SearchField";
 
 export function ProjectScreen() {
   const [openAddProject, toggleOpenAddProject] = useState(false);
+  const [search, setSearch] = useState("");
 
   const { t } = useTranslation();
   const { projects } = useProjects();
@@ -22,7 +24,16 @@ export function ProjectScreen() {
 
   return (
     <section className={`${styles.projectScreen} screen-content`}>
-      <div className="screen-heading">
+      <div className="screen-heading project-toolbar">
+        {projects && projects.length > 0 && (
+          <SearchField
+            className="project-search"
+            label={t("project.search")}
+            value={search}
+            onChange={setSearch}
+            sx={{ flex: "0 1 20rem", width: "100%" }}
+          />
+        )}
         {projects && (
           <p className="project-count" aria-live="polite">
             <span className="project-count-value">{projects.length}</span>
@@ -41,7 +52,7 @@ export function ProjectScreen() {
             aria-expanded={openAddProject}
           >
             <AddIcon fontSize="small" />
-            <span>{t("project.add")}</span>
+            <span>{t("project.addShort")}</span>
           </button>
         ) : null}
       </div>
@@ -53,6 +64,7 @@ export function ProjectScreen() {
         openAddProject={openAddProject}
         toggleOpenAddProject={toggleOpenAddProject}
         canManageProjects={canManageProjects}
+        search={search}
       />
     </section>
   );

@@ -80,7 +80,8 @@
   },
   "project": {
     "label": "Project",
-    "name": "Project Name",
+    "name": "Project",
+    "nameLabel": "Name",
     "details": {
       "title": "Project information",
       "project": "Project",
@@ -90,7 +91,7 @@
       "singular": "Project",
       "plural": "Projects"
     },
-    "description": "Project description (optional)",
+    "description": "Description",
     "enterDescription": "Add context for this project",
     "create": {
       "submit": "Register Project",
@@ -115,6 +116,7 @@
     "empty": "No projects found!",
     "noneAvailable": "No projects available",
     "add": "Add Project",
+    "addShort": "Project",
     "viewTasks": "View tasks",
     "hideTasks": "Hide tasks",
     "tasksDeletedWithProject": "Deleting this project will also delete these tasks:",
@@ -138,8 +140,25 @@
     "name": "Task Name",
     "description": "Description",
     "enterDescription": "Add context for this task",
+    "format": {
+      "placeholder": "text",
+      "mode": "Description mode",
+      "edit": "Edit",
+      "preview": "Preview",
+      "toolbar": "Formatting",
+      "bold": "Bold",
+      "italic": "Italic",
+      "heading": "Heading",
+      "bullet": "List",
+      "ordered": "Numbered list",
+      "check": "Checklist",
+      "code": "Code",
+      "checkHint": "Click checklist items to tick them, then save.",
+      "progress": "Checklist: {{done}} of {{total}} items done"
+    },
     "create": {
       "submit": "Register Task",
+      "short": "Task",
       "enterName": "Enter the task name",
       "error": "Error creating task!",
       "success": "Task created successfully.",
@@ -166,6 +185,7 @@
     "search": "Search tasks",
     "openFilters": "Open task filters",
     "openFiltersWithCount": "Open task filters ({{count}} active)",
+    "filterTooltip": "Filter",
     "filtersTitle": "Task filters",
     "clearFilters": "Clear filters",
     "filterStatus": "Filter by status",

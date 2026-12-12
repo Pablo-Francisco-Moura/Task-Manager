@@ -1,5 +1,21 @@
 .projectScreen :global(.screen-heading) {
-  justify-content: space-between;
+  justify-content: flex-start;
+}
+
+.projectScreen :global(.project-toolbar) {
+  gap: 1rem;
+}
+
+.projectScreen :global(.screen-heading.project-toolbar) {
+  align-items: center;
+}
+
+.projectScreen :global(.project-search) {
+  min-width: 0;
+}
+
+.projectScreen :global(.project-toolbar .primary-action) {
+  margin-left: auto;
 }
 
 .projectScreen :global(.project-count) {
@@ -150,6 +166,22 @@
 }
 
 @media (max-width: 640px) {
+  .projectScreen :global(.project-toolbar) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.75rem;
+  }
+
+  .projectScreen :global(.project-search) {
+    grid-column: 1 / -1;
+    width: 100%;
+  }
+
+  .projectScreen :global(.project-toolbar .primary-action) {
+    margin-left: 0;
+    justify-self: end;
+  }
+
   .projectScreen :global(.projects-grid) {
     grid-template-columns: minmax(0, 1fr);
   }

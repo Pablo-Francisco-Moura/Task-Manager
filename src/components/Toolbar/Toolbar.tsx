@@ -14,12 +14,13 @@ import type {
   TypeLocalTaskPriority,
 } from "@/types/localData";
 import Badge from "@mui/material/Badge";
-import Button from "@mui/material/Button";
 import AddIcon from "@mui/icons-material/Add";
+import IconButton from "@mui/material/IconButton";
 import MenuItem from "@mui/material/MenuItem";
 import InputLabel from "@mui/material/InputLabel";
 import FormControl from "@mui/material/FormControl";
 import ChatOutlinedIcon from "@mui/icons-material/ChatOutlined";
+import Tooltip from "@mui/material/Tooltip";
 
 interface IProps {
   openAddTask: boolean;
@@ -104,7 +105,7 @@ export function Toolbar({
 
   return (
     <div className="task-project-toolbar">
-      <FormControl className="task-project-select" sx={{ minWidth: 220 }}>
+      <FormControl className="task-project-select" sx={{ minWidth: 0 }}>
         <InputLabel
           id="task-project-select-label"
           shrink
@@ -120,15 +121,55 @@ export function Toolbar({
           label={t("project.label")}
           value={selectedProject?.id?.toString() ?? ""}
           onChange={handleChange}
+          renderValue={() =>
+            selectedProject ? (
+              <Tooltip
+                title={
+                  selectedProject.name
+                }
+                slotProps={{
+                  tooltip: {
+                    sx: {
+                      maxWidth: "min(32rem, calc(100vw - 32px))",
+                      overflow: "hidden",
+                      textOverflow: "ellipsis",
+                      whiteSpace: "nowrap",
+                    },
+                  },
+                }}
+              >
+                <span className="task-project-name">
+                  {selectedProject.name}
+                </span>
+              </Tooltip>
+            ) : (
+              t("project.select")
+            )
+          }
           disabled={!projects || projects.length === 0 || isLoading}
           displayEmpty
           MenuProps={{
             PaperProps: {
               sx: {
                 backgroundColor: "var(--background)",
+                maxWidth: "min(24vw, 20rem)",
                 color: "var(--foreground)",
+                "@media (max-width: 640px)": {
+                  maxWidth: "calc(100vw - 32px)",
+                },
                 "& .MuiMenuItem-root": {
+                  minWidth: 0,
+                  maxWidth: "100%",
                   backgroundColor: "var(--surface)",
+                  "& .task-project-menu-name": {
+                    boxSizing: "border-box",
+                    display: "block",
+                    width: "100%",
+                    minWidth: 0,
+                    overflow: "hidden",
+                    textOverflow: "ellipsis",
+                    whiteSpace: "nowrap",
+                  },
                 },
                 "& .MuiMenuItem-root:hover": {
                   backgroundColor: "var(--brand-soft)",
@@ -166,7 +207,25 @@ export function Toolbar({
           {projects &&
             projects.map((project: TypeLocalProject) => (
               <MenuItem key={project.id} value={project.id.toString()}>
-                {project.name}
+                <Tooltip
+                  title={
+                    project.name
+                  }
+                  slotProps={{
+                    tooltip: {
+                      sx: {
+                        maxWidth: "min(32rem, calc(100vw - 32px))",
+                        overflow: "hidden",
+                        textOverflow: "ellipsis",
+                        whiteSpace: "nowrap",
+                      },
+                    },
+                  }}
+                >
+                  <span className="task-project-name task-project-menu-name">
+                    {project.name}
+                  </span>
+                </Tooltip>
               </MenuItem>
             ))}
         </Select>
@@ -181,50 +240,54 @@ export function Toolbar({
           </p>
         )}
         <div className="flex flex-nowrap items-center gap-2">
-          <TaskFilters
-            search={search}
-            statusFilter={statusFilter}
-            priorityFilter={priorityFilter}
-            onSearchChange={onSearchChange}
-            onStatusFilterChange={onStatusFilterChange}
-            onPriorityFilterChange={onPriorityFilterChange}
-          />
+          {tasks && tasks.length > 0 ? (
+            <TaskFilters
+              search={search}
+              statusFilter={statusFilter}
+              priorityFilter={priorityFilter}
+              onSearchChange={onSearchChange}
+              onStatusFilterChange={onStatusFilterChange}
+              onPriorityFilterChange={onPriorityFilterChange}
+            />
+          ) : null}
           {workspaceRole !== null ? (
-            <Button
-              className="task-toolbar-action"
-              size="small"
-              variant="outlined"
-              startIcon={
+            <Tooltip
+              title={
+                isUnreadCountError
+                  ? t("activity.unreadLoadError")
+                  : t("activity.title")
+              }
+            >
+              <IconButton
+                className="task-toolbar-action task-chat-action"
+                aria-label={
+                  isUnreadCountError
+                    ? t("activity.unreadLoadError")
+                    : unreadCount > 0
+                      ? t("activity.unreadCount", { count: unreadCount })
+                      : t("activity.title")
+                }
+                onClick={onOpenChat}
+                disabled={!selectedProject || isLoading}
+              >
                 <Badge badgeContent={unreadCount} color="error" max={99}>
                   <ChatOutlinedIcon />
                 </Badge>
-              }
-              aria-label={
-                isUnreadCountError
-                  ? t("activity.unreadLoadError")
-                  : unreadCount > 0
-                    ? t("activity.unreadCount", { count: unreadCount })
-                    : t("activity.title")
-              }
-              title={
-                isUnreadCountError ? t("activity.unreadLoadError") : undefined
-              }
-              onClick={onOpenChat}
+              </IconButton>
+            </Tooltip>
+          ) : null}
+          {tasks && tasks.length > 0 ? (
+            <button
+              type="button"
+              className="primary-action task-toolbar-action"
+              onClick={onToggleAddTask}
+              aria-expanded={openAddTask}
               disabled={!selectedProject || isLoading}
             >
-              {t("activity.title")}
-            </Button>
+              <AddIcon fontSize="small" />
+              <span>{t("task.create.short")}</span>
+            </button>
           ) : null}
-          <button
-            type="button"
-            className="primary-action task-toolbar-action"
-            onClick={onToggleAddTask}
-            aria-expanded={openAddTask}
-            disabled={!selectedProject || isLoading}
-          >
-            <AddIcon fontSize="small" />
-            <span>{t("task.create.submit")}</span>
-          </button>
         </div>
       </div>
     </div>

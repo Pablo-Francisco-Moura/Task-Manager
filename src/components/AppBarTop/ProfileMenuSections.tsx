@@ -2,7 +2,6 @@ import {
   Box,
   Stack,
   Button,
-  Divider,
   Select,
   MenuItem,
   Typography,
@@ -52,12 +51,9 @@ export function ProfileWorkspaceSection({
 
   return (
     <>
-      <Divider sx={{ my: 1 }} />
       <Box
+        className="profile-workspace"
         sx={{
-          minWidth: 240,
-          px: 2,
-          pb: 0,
           "& .workspace-action": {
             opacity: 0,
             pointerEvents: "none",
@@ -106,7 +102,17 @@ export function ProfileWorkspaceSection({
               </Select>
             </FormControl>
           ) : (
-            <Typography variant="body2" sx={{ flex: 1 }} noWrap>
+            <Typography
+              variant="body1"
+              noWrap
+              sx={{
+                flex: 1,
+                minHeight: 40,
+                display: "flex",
+                alignItems: "center",
+                px: "calc(0.5rem + 1px)",
+              }}
+            >
               {accountSession.workspaceName}
             </Typography>
           )}

@@ -31,7 +31,8 @@ import {
   toTaskDueDateInputValue,
   toTaskDueTimeInputValue,
 } from "@/utils/taskDueDate";
-import { useForm } from "react-hook-form";
+import { Controller, useForm } from "react-hook-form";
+import { RichTextEditor } from "@/components/RichText/RichTextEditor";
 import { useTranslation } from "react-i18next";
 import { useEffect, useState } from "react";
 import { normalizeTaskPriority } from "@/utils/taskPriority";
@@ -91,6 +92,7 @@ export function TaskEditDialog({
   const {
     watch,
     reset,
+    control,
     trigger,
     register,
     setValue,
@@ -122,17 +124,6 @@ export function TaskEditDialog({
       message: t("common.nameTooLong"),
     },
   });
-  const { ref: descriptionInputRef, ...descriptionInputProps } = register(
-    "description",
-    {
-      maxLength: {
-        value: MAX_DESCRIPTION_LENGTH,
-        message: t("common.descriptionTooLong", {
-          count: MAX_DESCRIPTION_LENGTH,
-        }),
-      },
-    },
-  );
 
   useEffect(() => {
     if (!task) return;
@@ -360,20 +351,34 @@ export function TaskEditDialog({
             hidden={activeTab !== "description"}
             className={styles.panel}
           >
-            <TextField
-              id={`task-edit-description-${task?.id ?? "pending"}`}
-              {...descriptionInputProps}
-              inputRef={descriptionInputRef}
-              label={t("task.details.description")}
-              placeholder={t("task.enterDescription")}
-              multiline
-              minRows={6}
-              fullWidth
-              disabled={submitting}
-              error={Boolean(errors.description)}
-              helperText={errors.description?.message}
-              inputProps={{ maxLength: MAX_DESCRIPTION_LENGTH }}
-              sx={fieldSx}
+            <Controller
+              name="description"
+              control={control}
+              rules={{
+                maxLength: {
+                  value: MAX_DESCRIPTION_LENGTH,
+                  message: t("common.descriptionTooLong", {
+                    count: MAX_DESCRIPTION_LENGTH,
+                  }),
+                },
+              }}
+              render={({ field }) => (
+                <RichTextEditor
+                  key={task?.id ?? "pending"}
+                  id={`task-edit-description-${task?.id ?? "pending"}`}
+                  label={t("task.details.description")}
+                  placeholder={t("task.enterDescription")}
+                  value={field.value}
+                  maxLength={MAX_DESCRIPTION_LENGTH}
+                  disabled={submitting}
+                  error={Boolean(errors.description)}
+                  helperText={errors.description?.message}
+                  inputRef={field.ref}
+                  onBlur={field.onBlur}
+                  onChange={field.onChange}
+                  sx={fieldSx}
+                />
+              )}
             />
           </section>
 

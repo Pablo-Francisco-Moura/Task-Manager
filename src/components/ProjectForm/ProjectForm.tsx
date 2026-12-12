@@ -57,6 +57,7 @@ export function ProjectForm({ toggleOpenAddProject }: IProps) {
   return (
     <Form
       title={t("project.name")}
+      nameLabel={t("project.nameLabel")}
       error={error}
       nameError={errors.name?.message}
       submitDisabled={!isValid}

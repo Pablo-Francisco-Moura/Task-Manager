@@ -384,8 +384,8 @@ export function WorkspaceInviteDialog({ open, workspaceId, onClose }: IProps) {
             )}
           </>
         )}
-        <Divider sx={{ my: 2 }} />
-        <Accordion disableGutters elevation={0}>
+        {/* O Accordion já desenha a própria linha no topo; um Divider aqui duplicava a divisória. */}
+        <Accordion disableGutters elevation={0} sx={{ mt: 2 }}>
           <AccordionSummary expandIcon={<ExpandMoreIcon />}>
             <Typography variant="subtitle2">
               {t("notifications.sent")}

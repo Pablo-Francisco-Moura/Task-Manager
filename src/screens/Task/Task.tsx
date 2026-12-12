@@ -35,6 +35,7 @@ export function TaskScreen() {
       />
       <Tasks
         openAddTask={openAddTask}
+        onToggleAddTask={() => setOpenAddTask((isOpen) => !isOpen)}
         search={search}
         statusFilter={statusFilter}
         priorityFilter={priorityFilter}

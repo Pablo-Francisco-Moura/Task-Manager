@@ -138,6 +138,22 @@
     "name": "Task Name",
     "description": "Description",
     "enterDescription": "Add context for this task",
+    "format": {
+      "placeholder": "text",
+      "mode": "Description mode",
+      "edit": "Edit",
+      "preview": "Preview",
+      "toolbar": "Formatting",
+      "bold": "Bold",
+      "italic": "Italic",
+      "heading": "Heading",
+      "bullet": "List",
+      "ordered": "Numbered list",
+      "check": "Checklist",
+      "code": "Code",
+      "checkHint": "Click checklist items to tick them, then save.",
+      "progress": "Checklist: {{done}} of {{total}} items done"
+    },
     "create": {
       "submit": "Register Task",
       "enterName": "Enter the task name",

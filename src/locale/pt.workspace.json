@@ -138,6 +138,22 @@
     "name": "Nome da Tarefa",
     "description": "Descrição",
     "enterDescription": "Adicione contexto para esta tarefa",
+    "format": {
+      "placeholder": "texto",
+      "mode": "Modo da descrição",
+      "edit": "Editar",
+      "preview": "Visualizar",
+      "toolbar": "Formatação",
+      "bold": "Negrito",
+      "italic": "Itálico",
+      "heading": "Título",
+      "bullet": "Lista",
+      "ordered": "Lista numerada",
+      "check": "Checklist",
+      "code": "Código",
+      "checkHint": "Clique nos itens do checklist para marcar e depois salve.",
+      "progress": "Checklist: {{done}} de {{total}} itens concluídos"
+    },
     "create": {
       "submit": "Cadastrar Tarefa",
       "enterName": "Digite o nome da tarefa",

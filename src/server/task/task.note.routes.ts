@@ -7,11 +7,13 @@ import { Hono, type Context } from "hono";
 import { prisma } from "@/lib/prisma";
 import { describeRoute } from "hono-openapi";
 import { MAX_DESCRIPTION_LENGTH } from "@/constants";
+import { createProjectActivity } from "./taskActivity";
 import type { TypeSessionEnv } from "@/server/session";
 
 // Anotações: entradas dentro da descrição da tarefa. A regra de permissão segue a dos
 // comentários do projeto: qualquer membro com acesso ao projeto lê e cria, só o autor
-// edita, e o autor ou o dono do workspace exclui.
+// edita, e o autor ou o dono do workspace exclui. Cada criação, edição e exclusão entra
+// no chat do projeto (atividade note_*), com o texto antes e depois em details.changes.note.
 const routes = new Hono<TypeSessionEnv>();
 
 const noteSelect = {
@@ -55,6 +57,26 @@ function parseContent(body: Record<string, unknown> | null): string | null {
   return content;
 }
 
+type TypeNoteActivity = "note_created" | "note_updated" | "note_deleted";
+
+function noteActivity(
+  task: { id: number; name: string; projectId: number },
+  userId: string,
+  type: TypeNoteActivity,
+  noteId: number,
+  from: string,
+  to: string,
+) {
+  return {
+    projectId: task.projectId,
+    taskId: task.id,
+    taskName: task.name,
+    actorId: userId,
+    type,
+    details: { noteId, changes: { note: { from, to } } },
+  };
+}
+
 async function resolveAccess(c: Context<TypeSessionEnv>) {
   const taskId = parsePositiveIntegerString(c.req.param("id"));
   if (!taskId) {
@@ -68,13 +90,13 @@ async function resolveAccess(c: Context<TypeSessionEnv>) {
   }
   const task = await prisma.task.findFirst({
     where: { id: taskId, project: projectAccessWhere(workspaceId, userId, role) },
-    select: { id: true },
+    select: { id: true, name: true, projectId: true },
   });
   if (!task) {
     return { error: c.json({ error: "Task not found" }, 404) };
   }
 
-  return { taskId, userId, role };
+  return { taskId, userId, role, task };
 }
 
 routes.get(
@@ -114,9 +136,17 @@ routes.post(
         400,
       );
     }
-    const note = await prisma.taskNote.create({
-      data: { taskId: access.taskId, authorId: access.userId, content },
-      select: noteSelect,
+    const note = await prisma.$transaction(async (transaction) => {
+      const created = await transaction.taskNote.create({
+        data: { taskId: access.taskId, authorId: access.userId, content },
+        select: noteSelect,
+      });
+      await createProjectActivity(
+        transaction,
+        noteActivity(access.task, access.userId, "note_created", created.id, "", content),
+      );
+
+      return created;
     });
 
     return c.json(serializeNote(note, access.userId, access.role), 201);
@@ -146,7 +176,7 @@ routes.patch(
     }
     const note = await prisma.taskNote.findFirst({
       where: { id: noteId, taskId: access.taskId },
-      select: { authorId: true },
+      select: { authorId: true, content: true },
     });
     if (!note) {
       return c.json({ error: "Note not found" }, 404);
@@ -154,10 +184,20 @@ routes.patch(
     if (note.authorId !== access.userId) {
       return c.json({ error: "Only the note author can edit it" }, 403);
     }
-    const updated = await prisma.taskNote.update({
-      where: { id: noteId },
-      data: { content },
-      select: noteSelect,
+    const updated = await prisma.$transaction(async (transaction) => {
+      const saved = await transaction.taskNote.update({
+        where: { id: noteId },
+        data: { content },
+        select: noteSelect,
+      });
+      if (note.content !== content) {
+        await createProjectActivity(
+          transaction,
+          noteActivity(access.task, access.userId, "note_updated", noteId, note.content, content),
+        );
+      }
+
+      return saved;
     });
 
     return c.json(serializeNote(updated, access.userId, access.role));
@@ -180,7 +220,7 @@ routes.delete(
     }
     const note = await prisma.taskNote.findFirst({
       where: { id: noteId, taskId: access.taskId },
-      select: { authorId: true },
+      select: { authorId: true, content: true },
     });
     if (!note) {
       return c.json({ error: "Note not found" }, 404);
@@ -191,7 +231,13 @@ routes.delete(
         403,
       );
     }
-    await prisma.taskNote.delete({ where: { id: noteId } });
+    await prisma.$transaction(async (transaction) => {
+      await transaction.taskNote.delete({ where: { id: noteId } });
+      await createProjectActivity(
+        transaction,
+        noteActivity(access.task, access.userId, "note_deleted", noteId, note.content, ""),
+      );
+    });
 
     return c.body(null, 204);
   },

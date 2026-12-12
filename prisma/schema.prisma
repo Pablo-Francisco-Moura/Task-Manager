@@ -53,6 +53,9 @@ enum ProjectActivityType {
   task_deleted
   comment
   comment_deleted
+  note_created
+  note_updated
+  note_deleted
 }
 
 model User {

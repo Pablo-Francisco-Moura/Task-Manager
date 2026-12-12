@@ -27,6 +27,8 @@ interface IProps {
   error?: boolean;
   helperText?: string;
   sx?: SxProps<Theme>;
+  defaultMode?: TypeMode;
+  minRows?: number;
   inputRef?: Ref<HTMLTextAreaElement>;
   onBlur?: () => void;
   onChange: (value: string) => void;
@@ -52,12 +54,16 @@ export function RichTextEditor({
   error,
   helperText,
   sx,
+  defaultMode,
+  minRows = 8,
   inputRef,
   onBlur,
   onChange,
 }: IProps) {
   const { t } = useTranslation();
-  const [mode, setMode] = useState<TypeMode>(value.trim() ? "preview" : "edit");
+  const [mode, setMode] = useState<TypeMode>(
+    defaultMode ?? (value.trim() ? "preview" : "edit"),
+  );
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
 
   const setRefs = (element: HTMLTextAreaElement | null) => {
@@ -143,7 +149,7 @@ export function RichTextEditor({
           value={value}
           placeholder={placeholder}
           multiline
-          minRows={8}
+          minRows={minRows}
           fullWidth
           autoFocus={value.trim() !== ""}
           disabled={disabled}

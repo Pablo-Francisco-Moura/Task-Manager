@@ -33,6 +33,7 @@ import {
 } from "@/utils/taskDueDate";
 import { Controller, useForm } from "react-hook-form";
 import { RichTextEditor } from "@/components/RichText/RichTextEditor";
+import { TaskNotes } from "./TaskNotes";
 import { useTranslation } from "react-i18next";
 import { useEffect, useState } from "react";
 import { normalizeTaskPriority } from "@/utils/taskPriority";
@@ -380,6 +381,7 @@ export function TaskEditDialog({
                 />
               )}
             />
+            <TaskNotes taskId={task?.id} disabled={submitting} />
           </section>
 
           <section

@@ -11,17 +11,20 @@
   gap: 0.5rem;
 }
 
-.modes :global(.MuiToggleButton-root) {
-  padding: 0.2rem 0.75rem;
-  border-color: var(--line);
+.modeButton,
+.editButton :global(.MuiIconButton-root) {
   color: var(--muted);
-  font-size: 0.78rem;
-  text-transform: none;
 }
 
-.modes :global(.MuiToggleButton-root.Mui-selected) {
-  background-color: color-mix(in srgb, var(--accent) 18%, transparent);
+.modeButton:hover,
+.editButton :global(.MuiIconButton-root:hover) {
   color: var(--accent);
+}
+
+.editButton {
+  position: absolute;
+  top: 0.35rem;
+  right: 0.35rem;
 }
 
 .buttons {
@@ -43,7 +46,7 @@
   display: grid;
   gap: 0.5rem;
   min-height: 12rem;
-  padding: 1rem 0.9rem 0.6rem;
+  padding: 1rem 2.75rem 0.6rem 0.9rem;
   border: 1px solid var(--line);
   border-radius: 4px;
   background-color: var(--field-surface, var(--surface-level-3));

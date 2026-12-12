@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState, type KeyboardEvent, type Ref } from "react";
-import { IconButton, TextField, ToggleButton, ToggleButtonGroup, Tooltip } from "@mui/material";
+import { IconButton, TextField, Tooltip } from "@mui/material";
 import type { SxProps, Theme } from "@mui/material/styles";
 import FormatBoldIcon from "@mui/icons-material/FormatBold";
 import FormatItalicIcon from "@mui/icons-material/FormatItalic";
@@ -10,6 +10,8 @@ import FormatListBulletedIcon from "@mui/icons-material/FormatListBulleted";
 import FormatListNumberedIcon from "@mui/icons-material/FormatListNumbered";
 import ChecklistIcon from "@mui/icons-material/Checklist";
 import CodeIcon from "@mui/icons-material/Code";
+import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
+import VisibilityOutlinedIcon from "@mui/icons-material/VisibilityOutlined";
 import { useTranslation } from "react-i18next";
 import { applyRichTextFormat, toggleCheckLine, type TypeRichFormat } from "@/utils/richText";
 import { RichTextView } from "./RichTextView";
@@ -100,23 +102,8 @@ export function RichTextEditor({
 
   return (
     <div className={styles.editor}>
-      <div className={styles.toolbar}>
-        <ToggleButtonGroup
-          exclusive
-          size="small"
-          value={mode}
-          onChange={(_event, next: TypeMode | null) => next && setMode(next)}
-          aria-label={t("task.format.mode")}
-          className={styles.modes}
-        >
-          <ToggleButton value="edit" disabled={disabled}>
-            {t("task.format.edit")}
-          </ToggleButton>
-          <ToggleButton value="preview" disabled={disabled}>
-            {t("task.format.preview")}
-          </ToggleButton>
-        </ToggleButtonGroup>
-        {mode === "edit" ? (
+      {mode === "edit" ? (
+        <div className={styles.toolbar}>
           <div className={styles.buttons} role="toolbar" aria-label={t("task.format.toolbar")}>
             {BUTTONS.map(({ format: kind, icon: Icon, shortcut }) => {
               const title = t(`task.format.${kind}`) + (shortcut ? ` (${shortcut})` : "");
@@ -139,8 +126,22 @@ export function RichTextEditor({
               );
             })}
           </div>
-        ) : null}
-      </div>
+          <Tooltip arrow title={t("task.format.preview")}>
+            <span>
+              <IconButton
+                type="button"
+                size="small"
+                aria-label={t("task.format.preview")}
+                disabled={disabled}
+                className={styles.modeButton}
+                onClick={() => setMode("preview")}
+              >
+                <VisibilityOutlinedIcon fontSize="small" />
+              </IconButton>
+            </span>
+          </Tooltip>
+        </div>
+      ) : null}
 
       {mode === "edit" ? (
         <TextField
@@ -165,6 +166,19 @@ export function RichTextEditor({
       ) : (
         <div className={styles.previewBox} data-error={error || undefined}>
           <span className={styles.previewLabel}>{label}</span>
+          <Tooltip arrow title={t("task.format.edit")}>
+            <span className={styles.editButton}>
+              <IconButton
+                type="button"
+                size="small"
+                aria-label={t("task.format.edit")}
+                disabled={disabled}
+                onClick={() => setMode("edit")}
+              >
+                <EditOutlinedIcon fontSize="small" />
+              </IconButton>
+            </span>
+          </Tooltip>
           <RichTextView
             text={value}
             emptyText={placeholder}

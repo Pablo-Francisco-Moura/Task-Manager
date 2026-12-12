@@ -142,7 +142,6 @@
     "enterDescription": "Add context for this task",
     "format": {
       "placeholder": "text",
-      "mode": "Description mode",
       "edit": "Edit",
       "preview": "Preview",
       "toolbar": "Formatting",

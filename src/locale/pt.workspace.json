@@ -142,7 +142,6 @@
     "enterDescription": "Adicione contexto para esta tarefa",
     "format": {
       "placeholder": "texto",
-      "mode": "Modo da descrição",
       "edit": "Editar",
       "preview": "Visualizar",
       "toolbar": "Formatação",

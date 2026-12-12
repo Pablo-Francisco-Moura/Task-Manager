@@ -1,4 +1,5 @@
 import { accountWorkspaceRequest } from "@/lib/accountWorkspaceApi";
+import type { TypeWorkspaceMemberColorIndex } from "@/types";
 
 // Anotações da tarefa: só existem na conta (o modo convidado não grava no servidor).
 export type TypeTaskNote = {
@@ -7,6 +8,7 @@ export type TypeTaskNote = {
   content: string;
   authorId: string;
   authorName: string;
+  authorColorIndex: TypeWorkspaceMemberColorIndex | null;
   createdAt: string;
   updatedAt: string;
   canEdit: boolean;

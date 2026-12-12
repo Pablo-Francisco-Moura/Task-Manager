@@ -8,6 +8,8 @@ import type { TypeLocalTask } from "@/types/localData";
 import styles from "./TaskBoard.module.css";
 import DeleteIcon from "@mui/icons-material/Delete";
 import EventOutlinedIcon from "@mui/icons-material/EventOutlined";
+import ChecklistIcon from "@mui/icons-material/Checklist";
+import { checklistProgress, richTextToPlain } from "@/utils/richText";
 
 interface IProps {
   task: TypeLocalTask;
@@ -68,11 +70,7 @@ export function SortableTaskCard({
             {task.name}
           </h4>
           <TaskPriorityBadge priority={task.priority} />
-          {task.description && (
-            <p className={styles.cardDescription} title={task.description}>
-              {task.description}
-            </p>
-          )}
+          <TaskCardDescription description={task.description} />
           {dueValue && (
             <p className={styles.cardDueDate} data-overdue={isOverdue}>
               <EventOutlinedIcon fontSize="inherit" aria-hidden="true" />
@@ -123,9 +121,7 @@ export function TaskCardPreview({ task }: { task: TypeLocalTask }) {
       <div className={styles.cardCopy}>
         <h4 className={styles.cardTitle}>{task.name}</h4>
         <TaskPriorityBadge priority={task.priority} />
-        {task.description && (
-          <p className={styles.cardDescription}>{task.description}</p>
-        )}
+        <TaskCardDescription description={task.description} />
         {dueValue && (
           <p className={styles.cardDueDate} data-overdue={isOverdue}>
             <EventOutlinedIcon fontSize="inherit" aria-hidden="true" />
@@ -139,5 +135,34 @@ export function TaskCardPreview({ task }: { task: TypeLocalTask }) {
         )}
       </div>
     </article>
+  );
+}
+
+function TaskCardDescription({ description }: { description: string | null }) {
+  const { t } = useTranslation();
+  if (!description) return null;
+  const plain = richTextToPlain(description);
+  const { done, total } = checklistProgress(description);
+
+  return (
+    <>
+      {plain ? (
+        <p className={styles.cardDescription} title={plain}>
+          {plain}
+        </p>
+      ) : null}
+      {total > 0 ? (
+        <p
+          className={styles.cardChecklist}
+          data-complete={done === total}
+          aria-label={t("task.format.progress", { done, total })}
+        >
+          <ChecklistIcon fontSize="inherit" aria-hidden="true" />
+          <span>
+            {done}/{total}
+          </span>
+        </p>
+      ) : null}
+    </>
   );
 }

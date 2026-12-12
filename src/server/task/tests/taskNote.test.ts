@@ -69,6 +69,7 @@ describe("Task notes API", () => {
       content: "## Primeira",
       authorId: TEST_GUEST_IDENTITY.userId,
       authorName: "Test Guest",
+      authorColorIndex: 0,
       canEdit: true,
       canDelete: true,
     });

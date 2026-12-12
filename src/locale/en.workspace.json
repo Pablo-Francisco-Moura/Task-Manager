@@ -80,7 +80,8 @@
   },
   "project": {
     "label": "Project",
-    "name": "Project Name",
+    "name": "Project",
+    "nameLabel": "Name",
     "details": {
       "title": "Project information",
       "project": "Project",
@@ -90,7 +91,7 @@
       "singular": "Project",
       "plural": "Projects"
     },
-    "description": "Project description (optional)",
+    "description": "Description",
     "enterDescription": "Add context for this project",
     "create": {
       "submit": "Register Project",

@@ -80,7 +80,8 @@
   },
   "project": {
     "label": "Projeto",
-    "name": "Nome do Projeto",
+    "name": "Projeto",
+    "nameLabel": "Nome",
     "details": {
       "title": "Informações do projeto",
       "project": "Projeto",
@@ -90,7 +91,7 @@
       "singular": "Projeto",
       "plural": "Projetos"
     },
-    "description": "Descrição do projeto (opcional)",
+    "description": "Descrição",
     "enterDescription": "Adicione contexto para este projeto",
     "create": {
       "submit": "Cadastrar Projeto",

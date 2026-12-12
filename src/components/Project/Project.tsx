@@ -134,7 +134,8 @@ export function Project({
           <Dialog open={openEditDialog} onClose={handleEditClose}>
             <Form
               inputId={`project-edit-name-${project.id}`}
-              title={t("project.update.label")}
+              title={t("project.name")}
+              nameLabel={t("project.nameLabel")}
               error={
                 updateMutation.isError ? t("project.update.error") : undefined
               }
@@ -143,7 +144,7 @@ export function Project({
               onClose={handleEditClose}
               onSubmit={handleSubmit(onEditSubmit)}
               register={register}
-              placeholder={t("project.name")}
+              placeholder={t("project.create.enterName")}
               submitLabel={t("common.save")}
               descriptionField={{
                 inputId: `project-edit-description-${project.id}`,

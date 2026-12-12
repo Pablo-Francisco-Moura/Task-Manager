@@ -1,6 +1,6 @@
 "use client";
 
-import { Stack, Button, Typography } from "@mui/material";
+import { Stack, Button, TextField, Typography } from "@mui/material";
 import { FormSelectField, FormDueDateFields } from "./FormFields";
 import { useTranslation } from "react-i18next";
 import { Tooltip, IconButton } from "@mui/material";
@@ -12,6 +12,7 @@ import CloseIcon from "@mui/icons-material/Close";
 
 export function Form<TFieldValues extends FieldValues & { name: string }>({
   title,
+  nameLabel,
   error,
   inputId,
   nameError,
@@ -33,6 +34,13 @@ export function Form<TFieldValues extends FieldValues & { name: string }>({
 }: TypeFormProps<TFieldValues>) {
   const { t } = useTranslation();
   const isWizard = stepIndex !== undefined;
+  const nameRegistration = register("name" as FieldPath<TFieldValues>, {
+    required: t("common.nameRequired"),
+    validate: (value: string) =>
+      value.trim().length > 0 || t("common.nameRequired"),
+    maxLength: { value: 200, message: t("common.nameTooLong") },
+  });
+  const { ref: nameInputRef, ...nameInputProps } = nameRegistration;
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     if (stepIndex === 0) {
       event.preventDefault();
@@ -45,9 +53,13 @@ export function Form<TFieldValues extends FieldValues & { name: string }>({
   return (
     <form onSubmit={handleSubmit} className={`${styles.form} app-form`}>
       <div className={`${styles.heading} app-form-heading`}>
-        <label htmlFor={inputId} className={`${styles.title} app-form-title`}>
-          {title}
-        </label>
+        {nameLabel ? (
+          <div className={`${styles.title} app-form-title`}>{title}</div>
+        ) : (
+          <label htmlFor={inputId} className={`${styles.title} app-form-title`}>
+            {title}
+          </label>
+        )}
         {onClose ? (
           <Tooltip arrow title={t("common.close")}>
             <IconButton
@@ -75,21 +87,33 @@ export function Form<TFieldValues extends FieldValues & { name: string }>({
 
       {stepIndex === undefined || stepIndex === 0 ? (
         <>
-          <input
-            id={inputId}
-            type="text"
-            {...register("name" as FieldPath<TFieldValues>, {
-              required: t("common.nameRequired"),
-              validate: (value: string) =>
-                value.trim().length > 0 || t("common.nameRequired"),
-              maxLength: { value: 200, message: t("common.nameTooLong") },
-            })}
-            disabled={isSubmitting}
-            aria-invalid={Boolean(nameError)}
-            aria-describedby={nameError ? `${inputId}-name-error` : undefined}
-            className={`${styles.input} app-form-input${nameError ? ` ${styles.inputError} app-form-input-error` : ""}`}
-            placeholder={placeholder}
-          />
+          {nameLabel ? (
+            <TextField
+              {...nameInputProps}
+              id={inputId}
+              inputRef={nameInputRef}
+              label={nameLabel}
+              placeholder={placeholder}
+              size="small"
+              fullWidth
+              disabled={isSubmitting}
+              error={Boolean(nameError)}
+              helperText={nameError}
+              slotProps={{ inputLabel: { shrink: true } }}
+            />
+          ) : (
+            <input
+              {...nameInputProps}
+              ref={nameInputRef}
+              id={inputId}
+              type="text"
+              disabled={isSubmitting}
+              aria-invalid={Boolean(nameError)}
+              aria-describedby={nameError ? `${inputId}-name-error` : undefined}
+              className={`${styles.input} app-form-input${nameError ? ` ${styles.inputError} app-form-input-error` : ""}`}
+              placeholder={placeholder}
+            />
+          )}
           {nameError ? (
             <div
               id={`${inputId}-name-error`}
@@ -99,25 +123,48 @@ export function Form<TFieldValues extends FieldValues & { name: string }>({
             </div>
           ) : null}
           {descriptionField ? (
-            <div
-              className={`${styles.descriptionField} app-form-description-field`}
-            >
-              <label
-                htmlFor={descriptionField.inputId}
-                className={`${styles.title} app-form-title`}
-              >
-                {descriptionField.label}
-              </label>
-              <textarea
+            nameLabel ? (
+              <TextField
+                {...(() => {
+                  const { ref, ...registration } = register(
+                    "description" as FieldPath<TFieldValues>,
+                  );
+                  return { ...registration, inputRef: ref };
+                })()}
                 id={descriptionField.inputId}
-                {...register("description" as FieldPath<TFieldValues>)}
-                disabled={isSubmitting}
-                className={`${styles.input} ${styles.textarea} app-form-input app-form-textarea`}
+                label={descriptionField.label}
                 placeholder={descriptionField.placeholder}
-                maxLength={descriptionField.maxLength}
-                rows={4}
+                size="small"
+                fullWidth
+                multiline
+                minRows={4}
+                disabled={isSubmitting}
+                slotProps={{
+                  inputLabel: { shrink: true },
+                  htmlInput: { maxLength: descriptionField.maxLength },
+                }}
               />
-            </div>
+            ) : (
+              <div
+                className={`${styles.descriptionField} app-form-description-field`}
+              >
+                <label
+                  htmlFor={descriptionField.inputId}
+                  className={`${styles.title} app-form-title`}
+                >
+                  {descriptionField.label}
+                </label>
+                <textarea
+                  id={descriptionField.inputId}
+                  {...register("description" as FieldPath<TFieldValues>)}
+                  disabled={isSubmitting}
+                  className={`${styles.input} ${styles.textarea} app-form-input app-form-textarea`}
+                  placeholder={descriptionField.placeholder}
+                  maxLength={descriptionField.maxLength}
+                  rows={4}
+                />
+              </div>
+            )
           ) : null}
         </>
       ) : null}

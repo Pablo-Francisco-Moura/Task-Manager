@@ -9,6 +9,7 @@ import {
   FormControl,
   ButtonGroup,
   ButtonBase,
+  Tooltip,
 } from "@mui/material";
 import { ThemeSwitch } from "../ThemeSwitch";
 import { useTranslation } from "react-i18next";
@@ -17,6 +18,8 @@ import AddOutlinedIcon from "@mui/icons-material/AddOutlined";
 import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
 import PaletteOutlinedIcon from "@mui/icons-material/PaletteOutlined";
+import WorkspacePremiumRoundedIcon from "@mui/icons-material/WorkspacePremiumRounded";
+import PersonAddAltOutlinedIcon from "@mui/icons-material/PersonAddAltOutlined";
 import GroupAddOutlinedIcon from "@mui/icons-material/GroupAddOutlined";
 
 interface IWorkspaceSectionProps {
@@ -30,6 +33,36 @@ interface IWorkspaceSectionProps {
   onRenameWorkspace: () => void;
   onDeleteWorkspace: (workspace: TypeWorkspaceMembership) => void;
   onInviteMember: () => void;
+}
+
+
+const WORKSPACE_NAME_SX = {
+  minWidth: 0,
+  overflow: "hidden",
+  textOverflow: "ellipsis",
+  whiteSpace: "nowrap",
+} as const;
+
+// Papel no workspace em um ícone só: medalha para quem é dono, pessoa convidada para membro.
+// O nome do papel fica na dica e no rótulo acessível. Estilos inline porque as opções do
+// seletor abrem num menu fora do painel do perfil.
+function WorkspaceRoleIcon({ role, label }: { role: string; label: string }) {
+  const Icon = role === "owner" ? WorkspacePremiumRoundedIcon : PersonAddAltOutlinedIcon;
+
+  return (
+    <Tooltip arrow title={label} placement="left">
+      <Icon
+        fontSize="small"
+        role="img"
+        aria-label={label}
+        aria-hidden={false}
+        sx={{
+          flexShrink: 0,
+          color: role === "owner" ? "var(--brand-text, var(--brand))" : "var(--muted)",
+        }}
+      />
+    </Tooltip>
+  );
 }
 
 export function ProfileWorkspaceSection({
@@ -96,7 +129,10 @@ export function ProfileWorkspaceSection({
               >
                 {accountWorkspaces.map((workspace) => (
                   <MenuItem key={workspace.id} value={workspace.id}>
-                    {workspace.name} · {t(`account.role.${workspace.role}`)}
+                    <Stack direction="row" spacing={1} alignItems="center" sx={{ minWidth: 0 }}>
+                      <WorkspaceRoleIcon role={workspace.role} label={t(`account.role.${workspace.role}`)} />
+                      <Box component="span" sx={WORKSPACE_NAME_SX}>{workspace.name}</Box>
+                    </Stack>
                   </MenuItem>
                 ))}
               </Select>
@@ -111,9 +147,16 @@ export function ProfileWorkspaceSection({
                 display: "flex",
                 alignItems: "center",
                 px: "calc(0.5rem + 1px)",
+                gap: 1,
               }}
             >
-              {accountSession.workspaceName}
+              {activeWorkspace?.role ? (
+                <WorkspaceRoleIcon
+                  role={activeWorkspace.role}
+                  label={t(`account.role.${activeWorkspace.role}`)}
+                />
+              ) : null}
+              <Box component="span" sx={WORKSPACE_NAME_SX}>{accountSession.workspaceName}</Box>
             </Typography>
           )}
           <IconButton

@@ -178,6 +178,52 @@ describe("Task notes API", () => {
     expect(response.status).toBe(404);
   });
 
+  test("logs each note change in the project chat with the text before and after", async () => {
+    const { project, task } = await createTask();
+    const created = await (await app.request(`/tasks/${task.id}/notes`, json({ content: "Primeira" }))).json();
+    await app.request(`/tasks/${task.id}/notes/${created.id}`, json({ content: "Primeira" }, "PATCH"));
+    await app.request(`/tasks/${task.id}/notes/${created.id}`, json({ content: "Revisada" }, "PATCH"));
+    await app.request(`/tasks/${task.id}/notes/${created.id}`, { method: "DELETE" });
+
+    const activities = await prisma.projectActivity.findMany({
+      where: { projectId: project.id, type: { in: ["note_created", "note_updated", "note_deleted"] } },
+      orderBy: { id: "asc" },
+    });
+    expect(
+      activities.map(({ type, taskId, taskName, actorId, details }) => ({ type, taskId, taskName, actorId, details })),
+    ).toEqual([
+      {
+        type: "note_created",
+        taskId: task.id,
+        taskName: task.name,
+        actorId: TEST_GUEST_IDENTITY.userId,
+        details: { noteId: created.id, changes: { note: { from: "", to: "Primeira" } } },
+      },
+      {
+        type: "note_updated",
+        taskId: task.id,
+        taskName: task.name,
+        actorId: TEST_GUEST_IDENTITY.userId,
+        details: { noteId: created.id, changes: { note: { from: "Primeira", to: "Revisada" } } },
+      },
+      {
+        type: "note_deleted",
+        taskId: task.id,
+        taskName: task.name,
+        actorId: TEST_GUEST_IDENTITY.userId,
+        details: { noteId: created.id, changes: { note: { from: "Revisada", to: "" } } },
+      },
+    ]);
+  });
+
+  test("does not log anything when a note request is rejected", async () => {
+    const { project, task } = await createTask();
+    await app.request(`/tasks/${task.id}/notes`, json({ content: "" }));
+    await app.request(`/tasks/${task.id}/notes/999`, { method: "DELETE" });
+
+    expect(await prisma.projectActivity.count({ where: { projectId: project.id } })).toBe(0);
+  });
+
   test("deletes the notes together with their task", async () => {
     const { task } = await createTask();
     await app.request(`/tasks/${task.id}/notes`, json({ content: "Some com a tarefa" }));

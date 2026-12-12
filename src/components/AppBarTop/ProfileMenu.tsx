@@ -3,8 +3,6 @@ import {
   Menu,
   MenuItem,
   Typography,
-  ListItemIcon,
-  ListItemText,
   ButtonBase,
 } from "@mui/material";
 import {
@@ -19,7 +17,6 @@ import type {
   TypeWorkspaceMembership,
 } from "@/types";
 import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
-import LogoutOutlinedIcon from "@mui/icons-material/LogoutOutlined";
 import styles from "./ProfileMenu.module.css";
 
 interface IProps {
@@ -133,18 +130,15 @@ export function ProfileMenu({
         }}
       />
       {accountSession ? (
-        <MenuItem
-          className={styles.menuItem}
-          onClick={onSignOut}
-          disabled={isSigningOut}
-        >
-          <ListItemIcon>
-            <LogoutOutlinedIcon fontSize="small" />
-          </ListItemIcon>
-          <ListItemText>
+        <Box className={styles.accountActions}>
+          <MenuItem
+            className={styles.menuItem}
+            onClick={onSignOut}
+            disabled={isSigningOut}
+          >
             {isSigningOut ? t("common.saving") : t("account.signOut")}
-          </ListItemText>
-        </MenuItem>
+          </MenuItem>
+        </Box>
       ) : null}
       {!accountSession ? (
         <Box className={styles.accountActions}>

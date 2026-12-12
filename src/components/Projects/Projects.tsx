@@ -1,7 +1,6 @@
 import { Project } from "../Project/Project";
 import { useState } from "react";
 import { QUERY_KEYS } from "@/constants/queryKeys";
-import { SearchField } from "@/components/SearchField";
 import { useProjects } from "@/hooks";
 import { AlertMessage } from "../AlertMessage";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
@@ -16,19 +15,19 @@ interface IProps {
   openAddProject: boolean;
   toggleOpenAddProject: (value: boolean) => void;
   canManageProjects: boolean;
+  search: string;
 }
 
 export function Projects({
   openAddProject,
   toggleOpenAddProject,
   canManageProjects,
+  search,
 }: IProps) {
   const { t } = useTranslation();
   const { projects, isLoading, isError, refetch } = useProjects();
 
   const [openDialog, setOpenDialog] = useState(false);
-  const [search, setSearch] = useState("");
-
   const [projectToDelete, setProjectToDelete] =
     useState<TypeProjectWithTasks | null>(null);
 
@@ -89,12 +88,6 @@ export function Projects({
       )}
       {projects && projects.length > 0 && (
         <>
-          <SearchField
-            label={t("project.search")}
-            value={search}
-            onChange={setSearch}
-            sx={{ mb: 2, width: { xs: "100%", sm: 320 } }}
-          />
           {sortedProjects.length > 0 ? (
             <div className="projects-grid">
               {sortedProjects.map((project: TypeProjectWithTasks) => (

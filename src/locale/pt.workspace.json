@@ -116,6 +116,7 @@
     "empty": "Nenhum projeto encontrado!",
     "noneAvailable": "Nenhum projeto disponível",
     "add": "Adicionar Projeto",
+    "addShort": "Projeto",
     "viewTasks": "Ver tarefas",
     "hideTasks": "Ocultar tarefas",
     "tasksDeletedWithProject": "Ao excluir o projeto, estas tarefas também serão excluídas:",

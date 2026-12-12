@@ -116,6 +116,7 @@
     "empty": "No projects found!",
     "noneAvailable": "No projects available",
     "add": "Add Project",
+    "addShort": "Project",
     "viewTasks": "View tasks",
     "hideTasks": "Hide tasks",
     "tasksDeletedWithProject": "Deleting this project will also delete these tasks:",

@@ -1,174 +1,62 @@
 import type { TypeThemeColors } from "@/types";
 
-interface HslColor {
-  h: number;
-  s: number;
-  l: number;
-}
+// Logo vetorial desenhada com as cores do tema: quadrado com degradê da cor principal para
+// a de destaque, balão branco (conversa) e um check (tarefa) no mesmo degradê. A mesma
+// geometria é usada no componente BrandIcon e no ícone da aba (data URL com as cores em hex).
+export const BRAND_ICON_VIEWBOX = 64;
+export const BRAND_ICON_TILE_RADIUS = 16;
+export const BRAND_ICON_BUBBLE_PATH =
+  "M18 14H46A8 8 0 0 1 54 22V38A8 8 0 0 1 46 46H30.5L21.9 52.9A1.4 1.4 0 0 1 19.6 51.8V46H18A8 8 0 0 1 10 38V22A8 8 0 0 1 18 14Z";
+export const BRAND_ICON_CHECK_PATH = "M21.5 30.5L28.5 37L42.5 23";
 
-let originalIconPromise: Promise<HTMLImageElement> | undefined;
-let latestUpdate = 0;
-
-function hexToRgb(hex: string) {
+function assertHex(hex: string) {
   if (!/^#[\da-f]{6}$/i.test(hex)) {
     throw new Error(`Invalid brand icon color: ${hex}`);
   }
-
-  return {
-    r: Number.parseInt(hex.slice(1, 3), 16) / 255,
-    g: Number.parseInt(hex.slice(3, 5), 16) / 255,
-    b: Number.parseInt(hex.slice(5, 7), 16) / 255,
-  };
 }
 
-function rgbToHsl(r: number, g: number, b: number): HslColor {
-  const max = Math.max(r, g, b);
-  const min = Math.min(r, g, b);
-  const delta = max - min;
-  const l = (max + min) / 2;
-  let h = 0;
-  let s = 0;
+export function buildBrandIconSvg(brand: string, accent: string) {
+  assertHex(brand);
+  assertHex(accent);
+  const size = BRAND_ICON_VIEWBOX;
 
-  if (delta !== 0) {
-    s = delta / (1 - Math.abs(2 * l - 1));
-    if (max === r) h = ((g - b) / delta) % 6;
-    else if (max === g) h = (b - r) / delta + 2;
-    else h = (r - g) / delta + 4;
-    h = (h * 60 + 360) % 360;
+  const tile = `<rect width="${size}" height="${size}" rx="${BRAND_ICON_TILE_RADIUS}"`;
+
+  return [
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}">`,
+    "<defs>",
+    `<linearGradient id="g" x1="0" y1="0" x2="${size}" y2="${size}" gradientUnits="userSpaceOnUse">`,
+    `<stop offset="0" stop-color="${brand}"/><stop offset="1" stop-color="${accent}"/>`,
+    "</linearGradient>",
+    `<linearGradient id="s" x1="0" y1="0" x2="0" y2="${size}" gradientUnits="userSpaceOnUse">`,
+    '<stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/>',
+    "</linearGradient>",
+    "</defs>",
+    `${tile} fill="url(#g)"/>`,
+    `${tile} fill="url(#s)"/>`,
+    `<path d="${BRAND_ICON_BUBBLE_PATH}" fill="#000" fill-opacity=".18" transform="translate(0 2)"/>`,
+    `<path d="${BRAND_ICON_BUBBLE_PATH}" fill="#fff"/>`,
+    `<path d="${BRAND_ICON_CHECK_PATH}" fill="none" stroke="url(#g)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>`,
+    "</svg>",
+  ].join("");
+}
+
+export function buildBrandIconDataUrl(brand: string, accent: string) {
+  return `data:image/svg+xml,${encodeURIComponent(buildBrandIconSvg(brand, accent))}`;
+}
+
+export function updateBrandIconFavicon(colors: Pick<TypeThemeColors, "brand" | "accent">) {
+  let href: string;
+  try {
+    href = buildBrandIconDataUrl(colors.brand, colors.accent);
+  } catch (error) {
+    console.error("Failed to build the brand icon.", error);
+
+    return;
   }
-
-  return { h, s, l };
-}
-
-function hexToHsl(hex: string) {
-  const { r, g, b } = hexToRgb(hex);
-  return rgbToHsl(r, g, b);
-}
-
-function hslToRgb({ h, s, l }: HslColor) {
-  const chroma = (1 - Math.abs(2 * l - 1)) * s;
-  const section = h / 60;
-  const second = chroma * (1 - Math.abs((section % 2) - 1));
-  let r = 0;
-  let g = 0;
-  let b = 0;
-
-  if (section < 1) [r, g, b] = [chroma, second, 0];
-  else if (section < 2) [r, g, b] = [second, chroma, 0];
-  else if (section < 3) [r, g, b] = [0, chroma, second];
-  else if (section < 4) [r, g, b] = [0, second, chroma];
-  else if (section < 5) [r, g, b] = [second, 0, chroma];
-  else [r, g, b] = [chroma, 0, second];
-
-  const match = l - chroma / 2;
-  return [(r + match) * 255, (g + match) * 255, (b + match) * 255];
-}
-
-function interpolateHue(from: number, to: number, amount: number) {
-  const difference = ((to - from + 540) % 360) - 180;
-  return (from + difference * amount + 360) % 360;
-}
-
-export function recolorBrandIconPixels(
-  pixels: Uint8ClampedArray,
-  brand: string,
-  accent: string,
-) {
-  const recolored = new Uint8ClampedArray(pixels);
-  const brandColor = hexToHsl(brand);
-  const accentColor = hexToHsl(accent);
-
-  for (let index = 0; index < recolored.length; index += 4) {
-    const alpha = recolored[index + 3];
-    if (alpha === 0) continue;
-
-    const original = rgbToHsl(
-      recolored[index] / 255,
-      recolored[index + 1] / 255,
-      recolored[index + 2] / 255,
-    );
-    if (original.s < 0.12) continue;
-
-    const brandWeight = Math.min(1, Math.max(0, (225 - original.h) / 45));
-    const target = {
-      h: interpolateHue(accentColor.h, brandColor.h, brandWeight),
-      s: Math.min(
-        1,
-        Math.max(
-          0,
-          accentColor.s + (brandColor.s - accentColor.s) * brandWeight,
-        ),
-      ),
-      l: Math.min(
-        1,
-        Math.max(
-          0,
-          accentColor.l +
-            (brandColor.l - accentColor.l) * brandWeight +
-            (original.l - (0.36 + 0.17 * brandWeight)),
-        ),
-      ),
-    };
-    const [r, g, b] = hslToRgb(target);
-    recolored[index] = r;
-    recolored[index + 1] = g;
-    recolored[index + 2] = b;
-  }
-
-  return recolored;
-}
-
-function loadOriginalIcon() {
-  if (!originalIconPromise) {
-    originalIconPromise = new Promise((resolve, reject) => {
-      const image = new Image();
-      image.onload = () => resolve(image);
-      image.onerror = () => {
-        originalIconPromise = undefined;
-        reject(
-          new Error("Could not load the original brand icon at /icon.png"),
-        );
-      };
-      image.src = "/icon.png";
-    });
-  }
-  return originalIconPromise;
-}
-
-export function updateBrandIconFavicon(colors: TypeThemeColors) {
-  const updateId = ++latestUpdate;
-
-  void loadOriginalIcon()
-    .then((image) => {
-      const canvas = document.createElement("canvas");
-      canvas.width = image.naturalWidth;
-      canvas.height = image.naturalHeight;
-      const context = canvas.getContext("2d");
-      if (!context) {
-        throw new Error("Could not create a canvas context for the brand icon");
-      }
-
-      context.drawImage(image, 0, 0);
-      const imageData = context.getImageData(0, 0, canvas.width, canvas.height);
-      imageData.data.set(
-        recolorBrandIconPixels(imageData.data, colors.brand, colors.accent),
-      );
-      context.putImageData(imageData, 0, 0);
-
-      if (updateId !== latestUpdate) return;
-
-      const dataUrl = canvas.toDataURL("image/png");
-      document.documentElement.style.setProperty(
-        "--brand-icon-image",
-        `url("${dataUrl}")`,
-      );
-      document
-        .querySelectorAll<HTMLLinkElement>('link[rel~="icon"]')
-        .forEach((link) => {
-          link.href = dataUrl;
-        });
-    })
-    .catch((error: unknown) => {
-      console.error("Failed to recolor the original brand icon.", error);
-    });
+  const links = document.querySelectorAll<HTMLLinkElement>('link[rel~="icon"]');
+  links.forEach((link) => {
+    link.type = "image/svg+xml";
+    link.href = href;
+  });
 }

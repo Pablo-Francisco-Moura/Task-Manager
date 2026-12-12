@@ -1,3 +1,4 @@
+import { MAX_DESCRIPTION_LENGTH } from "@/constants";
 import {
   createTestRequest,
   testPrisma as prisma,
@@ -25,7 +26,7 @@ describe("Task API", () => {
     [{ name: "Task", projectId: "1" }],
     [{ name: "Task", projectId: 0 }],
     [{ name: "Task", projectId: 1, description: 42 }],
-    [{ name: "Task", projectId: 1, description: "x".repeat(2001) }],
+    [{ name: "Task", projectId: 1, description: "x".repeat(MAX_DESCRIPTION_LENGTH + 1) }],
     [{ name: "Task", projectId: 1, status: "blocked" }],
     [{ name: "Task", projectId: 1, priority: "urgent" }],
     [{ name: "Task", projectId: 1, dueDate: "2026-02-30" }],
@@ -48,7 +49,7 @@ describe("Task API", () => {
     { name: 123 },
     { projectId: "1" },
     { description: 42 },
-    { description: "x".repeat(2001) },
+    { description: "x".repeat(MAX_DESCRIPTION_LENGTH + 1) },
     { status: "blocked" },
     { priority: "urgent" },
     { dueDate: "2026-02-30" },
@@ -187,7 +188,7 @@ describe("Task API", () => {
     const project = await prisma.project.create({
       data: { name: "Project for maximum description" },
     });
-    const description = "x".repeat(2000);
+    const description = "x".repeat(MAX_DESCRIPTION_LENGTH);
     const response = await app.request("/tasks", {
       method: "POST",
       body: JSON.stringify({

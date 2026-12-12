@@ -27,7 +27,10 @@ export type TypeProjectActivity = {
     | "task_deleted"
     | "member_removed"
     | "project_created"
-    | "project_updated";
+    | "project_updated"
+    | "note_created"
+    | "note_updated"
+    | "note_deleted";
 };
 
 export type TypeProjectActivityNotification = {

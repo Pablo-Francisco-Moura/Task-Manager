@@ -48,6 +48,22 @@
   color: var(--danger-text);
 }
 
+.reloadButton {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+}
+
+.reloadButton :global(.MuiIconButton-root) {
+  width: 2.4rem;
+  height: 2.4rem;
+  color: var(--muted);
+}
+
+.reloadButton :global(.MuiIconButton-root:hover) {
+  color: var(--accent);
+}
+
 .titleGroup {
   min-width: 0;
   flex: 1;

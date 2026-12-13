@@ -11,7 +11,9 @@ import {
   DialogTitle,
   DialogActions,
   DialogContent,
+  CircularProgress,
 } from "@mui/material";
+import RefreshRoundedIcon from "@mui/icons-material/RefreshRounded";
 import DescriptionOutlinedIcon from "@mui/icons-material/DescriptionOutlined";
 import EventOutlinedIcon from "@mui/icons-material/EventOutlined";
 import FlagOutlinedIcon from "@mui/icons-material/FlagOutlined";
@@ -59,6 +61,7 @@ interface IProps {
   hasError: boolean;
   isSubmitting: boolean;
   onClose: () => void;
+  onReload?: () => Promise<void>;
   onSubmit: (values: TypeTaskEditFormValues) => Promise<void>;
 }
 
@@ -85,11 +88,13 @@ export function TaskEditDialog({
   hasError,
   isSubmitting,
   onClose,
+  onReload,
   onSubmit,
 }: IProps) {
   const { t } = useTranslation();
   const [activeTab, setActiveTab] = useState<TypeTaskEditTab>("description");
   const [isEditingTitle, setIsEditingTitle] = useState(false);
+  const [isReloading, setIsReloading] = useState(false);
   const {
     watch,
     reset,
@@ -156,6 +161,18 @@ export function TaskEditDialog({
 
   const changeStatus = (status: TypeLocalTaskStatus) => {
     setValue("status", status, { shouldDirty: true, shouldValidate: true });
+  };
+
+  const reload = async () => {
+    if (!onReload || isReloading) return;
+    setIsReloading(true);
+    try {
+      await onReload();
+    } catch {
+      // Falha de rede: os dados atuais continuam na tela.
+    } finally {
+      setIsReloading(false);
+    }
   };
 
   const undoTitleEdit = () => {
@@ -282,6 +299,26 @@ export function TaskEditDialog({
               </ButtonBase>
             )}
           </div>
+          {onReload && (
+            <Tooltip arrow title={t("common.reload")}>
+              <span className={styles.reloadButton}>
+                <IconButton
+                  type="button"
+                  onClick={() => void reload()}
+                  aria-label={t("common.reload")}
+                  aria-busy={isReloading}
+                  disabled={submitting || isReloading}
+                  size="small"
+                >
+                  {isReloading ? (
+                    <CircularProgress size={18} color="inherit" />
+                  ) : (
+                    <RefreshRoundedIcon fontSize="small" />
+                  )}
+                </IconButton>
+              </span>
+            </Tooltip>
+          )}
         </DialogTitle>
 
         <div

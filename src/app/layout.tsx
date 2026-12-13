@@ -1,11 +1,20 @@
 import { metadataTitle } from "../constants/app";
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import Script from "next/script";
+import { ServiceWorkerRegister } from "../components/ServiceWorkerRegister/ServiceWorkerRegister";
 import "./globals.css";
 
 export const metadata: Metadata = {
   title: metadataTitle,
-  icons: { icon: "/icon.svg", shortcut: "/icon.png", apple: "/icon.png" },
+  applicationName: metadataTitle,
+  icons: { icon: "/icon.svg", shortcut: "/icon.png", apple: "/icons/apple-touch-icon.png" },
+  appleWebApp: { capable: true, title: metadataTitle, statusBarStyle: "default" },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#00789b",
+  width: "device-width",
+  initialScale: 1,
 };
 
 export default function RootLayout({
@@ -27,7 +36,10 @@ export default function RootLayout({
           }`}
         </Script>
       </head>
-      <body>{children}</body>
+      <body>
+        {children}
+        <ServiceWorkerRegister />
+      </body>
     </html>
   );
 }

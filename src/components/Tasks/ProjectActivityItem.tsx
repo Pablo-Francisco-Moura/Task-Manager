@@ -7,6 +7,7 @@ import {
   IconButton,
   Typography,
 } from "@mui/material";
+import { MentionText } from "@/components/Mention/MentionText";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { UserInfoDialog } from "@/components/Notifications/UserInfoDialog";
@@ -194,7 +195,7 @@ export function ProjectActivityItem({
                 variant="body2"
                 sx={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}
               >
-                {activity.content}
+                <MentionText text={activity.content ?? ""} />
               </Typography>
             )}
           </Stack>

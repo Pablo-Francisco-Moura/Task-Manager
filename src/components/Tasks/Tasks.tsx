@@ -12,6 +12,8 @@ import { useProjectStore } from "@/store/projectStore";
 import { useTaskMutations } from "./useTaskMutations";
 import { ProjectEmptyState } from "./ProjectEmptyState";
 import { useEffect, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { QUERY_KEYS } from "@/constants";
 import { toTaskDueAtISOString } from "@/utils/taskDueDate";
 import { useProjects, useTasks } from "@/hooks";
 import { ProjectActivityDrawer } from "./ProjectActivityDrawer";
@@ -58,6 +60,7 @@ export function Tasks({
   const activeWorkspaceId = useProjectStore((s) => s.activeWorkspaceId);
 
   const [editTask, setEditTask] = useState<TypeLocalTask | null>(null);
+  const queryClient = useQueryClient();
   const [openDialog, setOpenDialog] = useState(false);
   const [taskToDelete, setTaskToDelete] = useState<TypeLocalTask | null>(null);
   const [openEditDialog, setOpenEditDialog] = useState(false);
@@ -101,6 +104,18 @@ export function Tasks({
   const handleEditClick = (task: TypeLocalTask) => {
     setEditTask(task);
     setOpenEditDialog(true);
+  };
+
+  const handleEditReload = async () => {
+    if (!editTask) return;
+    const [{ data }] = await Promise.all([
+      refetchTasks(),
+      queryClient.refetchQueries({
+        queryKey: [QUERY_KEYS.TASK_NOTES, editTask.id],
+      }),
+    ]);
+    const freshTask = data?.find(({ id }) => id === editTask.id);
+    if (freshTask) setEditTask(freshTask);
   };
 
   const handleEditClose = () => {
@@ -300,6 +315,7 @@ export function Tasks({
         isSubmitting={updateMutation.isPending}
         hasError={updateMutation.isError}
         onClose={handleEditClose}
+        onReload={handleEditReload}
         onSubmit={onEditSubmit}
       />
 

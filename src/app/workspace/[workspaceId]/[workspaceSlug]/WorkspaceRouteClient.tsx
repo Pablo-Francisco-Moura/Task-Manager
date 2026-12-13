@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { MainScreen } from "@/screens/Main";
 import { workspaceUrl } from "@/utils/workspaceUrl";
 import { useTranslation } from "react-i18next";
-import { useProjectStore } from "@/store/projectStore";
+import { readStoredProjectId, useProjectStore } from "@/store/projectStore";
 import { useEffect, useState } from "react";
 import { accountWorkspaceRequest } from "@/lib/accountWorkspaceApi";
 import { ACCOUNT_SESSION_STORAGE_KEY } from "@/constants/session";
@@ -26,7 +26,9 @@ export function WorkspaceRouteClient({
 }: IProps) {
   const router = useRouter();
   const { t } = useTranslation();
-  const [isReady, setIsReady] = useState(false);
+  // Reload no workspace que já é o da sessão (o caso comum): nada a trocar no servidor, a tela abre direto.
+  const needsSwitch = isAccountSession && activeWorkspaceId !== workspaceId;
+  const [isReady, setIsReady] = useState(!needsSwitch);
   const [isUnavailable, setIsUnavailable] = useState(false);
   const canonicalUrl = workspaceUrl({ id: workspaceId, name: workspaceName });
 
@@ -41,7 +43,11 @@ export function WorkspaceRouteClient({
     const workspaceStore = useProjectStore.getState();
     workspaceStore.setActiveWorkspaceId(workspaceId);
     workspaceStore.setWorkspaceRole(workspaceRole);
-    workspaceStore.setSelectedProject(null);
+    // Volta ao projeto que o usuário tinha escolhido neste workspace; a barra cai no primeiro se ele não existir mais.
+    useProjectStore.setState({
+      selectedProject: null,
+      selectedProjectId: readStoredProjectId(workspaceId),
+    });
 
     const selectWorkspace = async () => {
       try {
@@ -100,13 +106,8 @@ export function WorkspaceRouteClient({
     );
   }
 
-  if (!isReady) {
-    return (
-      <main className="content-state" role="status" aria-busy="true">
-        {t("common.sessionLoading")}
-      </main>
-    );
-  }
+  // A tela de carregamento do Providers acabou de aparecer: não mostrar uma segunda durante a troca de workspace.
+  if (!isReady) return null;
 
   return <MainScreen />;
 }

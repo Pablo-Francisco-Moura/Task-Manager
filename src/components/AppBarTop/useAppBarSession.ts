@@ -44,6 +44,11 @@ interface IProps {
   signOutActionRef: MutableRefObject<() => Promise<void>>;
 }
 
+// Numa rota /workspace/..., o workspace é o da URL (WorkspaceRouteClient). A cópia da sessão guardada no navegador
+// ou a resposta da sessão (antes do PATCH da rota terminar) podem trazer o workspace anterior.
+const isWorkspaceRoute = () =>
+  typeof window !== "undefined" && window.location.pathname.startsWith("/workspace/");
+
 export function useAppBarSession({
   accountSession,
   setAccountSession,
@@ -170,7 +175,7 @@ export function useAppBarSession({
                 : undefined,
           };
           setAccountSession(restoredSession);
-          setStoreWorkspaceId(restoredSession.workspaceId ?? null);
+          if (!isWorkspaceRoute()) setStoreWorkspaceId(restoredSession.workspaceId ?? null);
           return;
         }
 
@@ -202,7 +207,7 @@ export function useAppBarSession({
           workspaceId: activeWorkspaceId,
         };
         setAccountSession(restoredSession);
-        setStoreWorkspaceId(activeWorkspaceId);
+        if (!isWorkspaceRoute()) setStoreWorkspaceId(activeWorkspaceId);
         try {
           window.localStorage.setItem(
             ACCOUNT_SESSION_STORAGE_KEY,
@@ -243,7 +248,7 @@ export function useAppBarSession({
 
         setAccountWorkspaces(payload.workspaces);
         setActiveWorkspaceId(payload.activeWorkspaceId);
-        setStoreWorkspaceId(payload.activeWorkspaceId);
+        if (!isWorkspaceRoute()) setStoreWorkspaceId(payload.activeWorkspaceId);
         const activeWorkspace = payload.workspaces.find(
           (workspace) => workspace.id === payload.activeWorkspaceId,
         );

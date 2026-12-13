@@ -4,6 +4,7 @@ import {
   defaultSelectedTab,
   selectedTabStorageKey,
   selectedProjectStorageKey,
+  selectedProjectByWorkspaceStorageKey,
 } from "@/constants/app";
 import {
   GUEST_PROFILE_STORAGE_KEY,
@@ -103,6 +104,7 @@ export function useSignOutAction({
           SESSION_BOOTSTRAP_COMPLETED_STORAGE_KEY,
           LOCAL_STORAGE_KEY,
           selectedProjectStorageKey,
+          selectedProjectByWorkspaceStorageKey,
           selectedTabStorageKey,
         ]) {
           window.localStorage.removeItem(storageKey);

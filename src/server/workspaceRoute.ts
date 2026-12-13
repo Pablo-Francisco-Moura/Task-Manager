@@ -72,3 +72,33 @@ export async function resolveWorkspaceRoute(
     workspace: membership.workspace,
   };
 }
+
+/**
+ * Workspace ativo da sessão de conta (o último aberto neste navegador), para "/" ir direto a ele no servidor em vez
+ * de carregar a tela inteira e só depois redirecionar (o que mostrava o carregamento duas vezes).
+ */
+export async function resolveActiveAccountWorkspace(cookies: {
+  get: (name: string) => string | undefined;
+}): Promise<{ id: string; name: string } | null> {
+  const accountToken = cookies.get(ACCOUNT_SESSION_COOKIE_NAME);
+  if (!accountToken) return null;
+
+  const session = await prisma.session.findFirst({
+    where: {
+      tokenHash: hashSessionToken(accountToken),
+      expiresAt: { gt: new Date() },
+      revokedAt: null,
+    },
+    select: { userId: true, workspaceId: true, user: { select: { kind: true } } },
+  });
+  if (!session || session.user.kind !== "account" || !session.workspaceId) return null;
+
+  const membership = await prisma.workspaceMember.findUnique({
+    where: {
+      workspaceId_userId: { workspaceId: session.workspaceId, userId: session.userId },
+    },
+    select: { workspace: { select: { id: true, name: true } } },
+  });
+
+  return membership?.workspace ?? null;
+}

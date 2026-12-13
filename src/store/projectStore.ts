@@ -1,5 +1,8 @@
 import { create } from "zustand";
-import { selectedProjectStorageKey } from "@/constants/app";
+import {
+  selectedProjectStorageKey,
+  selectedProjectByWorkspaceStorageKey,
+} from "@/constants/app";
 import type { TypeLocalProject } from "@/types/localData";
 
 interface IProjectState {
@@ -18,7 +21,28 @@ interface IProjectState {
   clearRequestedActivityProject: () => void;
 }
 
-export const useProjectStore = create<IProjectState>((set) => ({
+function readProjectMap(): Record<string, number> {
+  try {
+    const parsed = JSON.parse(
+      window.localStorage.getItem(selectedProjectByWorkspaceStorageKey) ?? "{}",
+    ) as unknown;
+    return parsed && typeof parsed === "object"
+      ? (parsed as Record<string, number>)
+      : {};
+  } catch {
+    return {};
+  }
+}
+
+/** Projeto que o usuário tinha escolhido neste workspace (null se nunca escolheu). */
+export function readStoredProjectId(workspaceId: string): number | null {
+  if (typeof window === "undefined") return null;
+  const projectId = readProjectMap()[workspaceId];
+
+  return Number.isSafeInteger(projectId) && projectId > 0 ? projectId : null;
+}
+
+export const useProjectStore = create<IProjectState>((set, get) => ({
   workspaceRole: null,
   selectedProject: null,
   selectedProjectId: null,
@@ -34,7 +58,16 @@ export const useProjectStore = create<IProjectState>((set) => ({
             selectedProjectStorageKey,
             String(project.id),
           );
+          const workspaceId = get().activeWorkspaceId;
+          if (workspaceId) {
+            window.localStorage.setItem(
+              selectedProjectByWorkspaceStorageKey,
+              JSON.stringify({ ...readProjectMap(), [workspaceId]: project.id }),
+            );
+          }
         } else {
+          // Limpar a seleção (troca de workspace, workspace sem projetos) não apaga o projeto lembrado de cada
+          // workspace: ele volta quando o usuário retorna a esse workspace.
           window.localStorage.removeItem(selectedProjectStorageKey);
         }
       }

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { ActivityTextDiff } from "./ActivityTextDiff";
 import { useTranslation } from "react-i18next";
 import { UserInfoDialog } from "@/components/Notifications/UserInfoDialog";
 import { getWorkspaceMemberColor } from "@/utils/workspaceMemberColors";
@@ -28,6 +29,10 @@ function truncateActivityName(value: string) {
     ? `${characters.slice(0, 12).join("")}...`
     : value;
 }
+
+// Texto de várias linhas (descrição, anotação) vira diff; valores curtos seguem como antes/depois.
+const isLongText = ({ from, to }: TypeProjectActivityDetail) =>
+  from.includes("\n") || to.includes("\n") || Math.max(from.length, to.length) > 80;
 
 function getProjectDescription(details: Record<string, unknown> | null) {
   if (typeof details?.projectDescription === "string") {
@@ -340,64 +345,68 @@ export function ProjectActivityAction({
             <Typography variant="caption" fontWeight={700}>
               {t(`activity.fields.${detail.field}`)}
             </Typography>
-            <Stack spacing={0.75} sx={{ mt: 0.5, minWidth: 0 }}>
-              <Box
-                sx={{
-                  minWidth: 0,
-                  p: 0.75,
-                  border: 1,
-                  borderColor: "error.light",
-                  borderRadius: 1,
-                  bgcolor: "action.hover",
-                }}
-              >
-                <Typography variant="caption" color="text.secondary">
-                  {t("activity.previousValue")}
-                </Typography>
-                <Typography
-                  variant="body2"
-                  color="error.main"
-                  sx={{
-                    whiteSpace: "pre-wrap",
-                    overflowWrap: "anywhere",
-                    textDecoration: "line-through",
-                  }}
-                >
-                  {detail.from || t("activity.emptyValue")}
-                </Typography>
-              </Box>
-              <SwapVertOutlinedIcon
-                fontSize="small"
-                color="action"
-                aria-hidden="true"
-                sx={{ alignSelf: "center" }}
-              />
-              <Box
-                sx={{
-                  minWidth: 0,
-                  p: 0.75,
-                  border: 1,
-                  borderColor: "success.light",
-                  borderRadius: 1,
-                  bgcolor: "action.hover",
-                }}
-              >
-                <Typography variant="caption" color="text.secondary">
-                  {t("activity.afterValue")}
-                </Typography>
-                <Typography
-                  variant="body2"
-                  color="success.main"
+            {isLongText(detail) ? (
+              <ActivityTextDiff before={detail.from} after={detail.to} />
+            ) : (
+              <Stack spacing={0.75} sx={{ mt: 0.5, minWidth: 0 }}>
+                <Box
                   sx={{
                     minWidth: 0,
-                    whiteSpace: "pre-wrap",
-                    overflowWrap: "anywhere",
+                    p: 0.75,
+                    border: 1,
+                    borderColor: "error.light",
+                    borderRadius: 1,
+                    bgcolor: "action.hover",
                   }}
                 >
-                  {detail.to || t("activity.emptyValue")}
-                </Typography>
-              </Box>
-            </Stack>
+                  <Typography variant="caption" color="text.secondary">
+                    {t("activity.previousValue")}
+                  </Typography>
+                  <Typography
+                    variant="body2"
+                    color="error.main"
+                    sx={{
+                      whiteSpace: "pre-wrap",
+                      overflowWrap: "anywhere",
+                      textDecoration: "line-through",
+                    }}
+                  >
+                    {detail.from || t("activity.emptyValue")}
+                  </Typography>
+                </Box>
+                <SwapVertOutlinedIcon
+                  fontSize="small"
+                  color="action"
+                  aria-hidden="true"
+                  sx={{ alignSelf: "center" }}
+                />
+                <Box
+                  sx={{
+                    minWidth: 0,
+                    p: 0.75,
+                    border: 1,
+                    borderColor: "success.light",
+                    borderRadius: 1,
+                    bgcolor: "action.hover",
+                  }}
+                >
+                  <Typography variant="caption" color="text.secondary">
+                    {t("activity.afterValue")}
+                  </Typography>
+                  <Typography
+                    variant="body2"
+                    color="success.main"
+                    sx={{
+                      minWidth: 0,
+                      whiteSpace: "pre-wrap",
+                      overflowWrap: "anywhere",
+                    }}
+                  >
+                    {detail.to || t("activity.emptyValue")}
+                  </Typography>
+                </Box>
+              </Stack>
+            )}
           </Box>
         ))}
     </>

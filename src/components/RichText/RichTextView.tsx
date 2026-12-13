@@ -7,6 +7,7 @@ import {
   type TypeRichInline,
 } from "@/utils/richText";
 import styles from "./RichText.module.css";
+import { MentionText } from "@/components/Mention/MentionText";
 
 interface IProps {
   text: string;
@@ -42,7 +43,7 @@ function renderInlines(inlines: TypeRichInline[]): ReactNode[] {
           </a>
         );
       default:
-        return inline.text;
+        return <MentionText key={index} text={inline.text} />;
     }
   });
 }
